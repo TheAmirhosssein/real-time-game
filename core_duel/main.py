@@ -1,8 +1,7 @@
-"""Core Duel entry point — ScreenManager, theme tokens, service wiring."""
+"""Core Duel entry point — ScreenManager, theme tokens, cloud client wiring."""
 
 from __future__ import annotations
 
-import uuid
 from pathlib import Path
 
 from kivy.config import Config
@@ -14,7 +13,6 @@ Config.set("graphics", "minimum_height", "540")
 Config.set("input", "mouse", "mouse,disable_multitouch")
 
 from kivy.app import App
-from kivy.clock import Clock
 from kivy.factory import Factory
 from kivy.lang import Builder
 from kivy.uix.screenmanager import FadeTransition, ScreenManager
@@ -23,10 +21,7 @@ from core_duel.core.engine import GameEngine
 from core_duel.core.entities import PlayerCore
 from core_duel.core.telemetry import TelemetryBuffer
 from core_duel.palette import THEME
-from core_duel.services.auth_service import AuthService
-from core_duel.services.database import DatabaseManager, user_to_dict
-from core_duel.services.matchmaking import MatchmakingService
-from core_duel.services.net import MatchSocket
+from core_duel.services.api_client import CloudSocket, GameAPI, RemoteAuth, RemoteMatchmaking
 from core_duel.ui.game_screen import GameScreen
 from core_duel.ui.lobby_screen import LobbyScreen
 from core_duel.ui.login_screen import LoginScreen
@@ -46,13 +41,12 @@ class CoreDuelApp(App):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.theme = THEME
-        self.db = DatabaseManager()
-        self.auth = AuthService(self.db)
-        self.matchmaking = MatchmakingService(self.db)
+        self.api = GameAPI()
+        self.auth = RemoteAuth(self.api)
+        self.matchmaking = RemoteMatchmaking(self.api)
         self.current_user = None
         self.match_session = None
         self._sm = None
-        self._connect_poll = None
 
     def build(self):
         for name in (
@@ -74,30 +68,6 @@ class CoreDuelApp(App):
         self.current_user = user
         if self._sm:
             self._sm.current = "lobby_screen"
-
-    def ensure_local_rival(self) -> dict:
-        existing = self.db.get_user_by_username("Local_Rival")
-        if existing:
-            return user_to_dict(existing)
-        return self.db.insert_user(
-            user_id=str(uuid.uuid4()),
-            username="Local_Rival",
-            password_hash=None,
-            is_guest=True,
-            score=1000,
-        )
-
-    def ensure_training_drone(self) -> dict:
-        existing = self.db.get_user_by_username("TRAINING_DRONE")
-        if existing:
-            return user_to_dict(existing)
-        return self.db.insert_user(
-            user_id=str(uuid.uuid4()),
-            username="TRAINING_DRONE",
-            password_hash=None,
-            is_guest=True,
-            score=980,
-        )
 
     def start_match(
         self,
@@ -135,34 +105,14 @@ class CoreDuelApp(App):
             bot_controlled_p2=(mode == "bot"),
         )
         engine.reset_positions()
-        telemetry = TelemetryBuffer(match_id, self.db)
+        telemetry = TelemetryBuffer(
+            match_id,
+            flush_rows=lambda rows: self.api.post_logs(match_id, rows),
+        )
         net = None
         if mode == "net":
-            net = MatchSocket()
-            if is_host:
-                endpoint = net.start_host()
-                self.matchmaking.publish_endpoint(me["user_id"], endpoint)
-            elif room_endpoint:
-                try:
-                    net.connect_client(room_endpoint)
-                except OSError:
-                    net = None
-                    mode = "bot"
-                    engine.bot_p2 = True
-            else:
-                self.match_session = {
-                    "engine": engine,
-                    "telemetry": telemetry,
-                    "mode": "net",
-                    "match_id": match_id,
-                    "is_host": False,
-                    "net": net,
-                    "awaiting_endpoint": True,
-                }
-                self._wait_for_endpoint(me["user_id"])
-                if self._sm:
-                    self._sm.current = "game_screen"
-                return
+            net = CloudSocket()
+            net.connect(self.api.ws_match_url(match_id))
 
         self.match_session = {
             "engine": engine,
@@ -175,33 +125,9 @@ class CoreDuelApp(App):
         if self._sm:
             self._sm.current = "game_screen"
 
-    def _wait_for_endpoint(self, user_id: str) -> None:
-        if self._connect_poll is not None:
-            Clock.unschedule(self._connect_poll)
-
-        def _poll(_dt):
-            status = self.matchmaking.poll(user_id)
-            if status.room_endpoint and self.match_session:
-                net = MatchSocket()
-                try:
-                    net.connect_client(status.room_endpoint)
-                    self.match_session["net"] = net
-                    self.match_session["awaiting_endpoint"] = False
-                    if self._sm:
-                        game = self._sm.get_screen("game_screen")
-                        game.net = net
-                except OSError:
-                    pass
-                Clock.unschedule(_poll)
-                self._connect_poll = None
-
-        self._connect_poll = Clock.schedule_interval(_poll, 0.25)
-
     def on_stop(self):
         if self.current_user:
             self.matchmaking.cancel(self.current_user["user_id"])
-        if self._connect_poll is not None:
-            Clock.unschedule(self._connect_poll)
 
 
 def main() -> None:

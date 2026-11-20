@@ -3,7 +3,7 @@ from kivy.properties import ListProperty, StringProperty
 from kivy.uix.screenmanager import Screen
 
 from core_duel.palette import STATE_ERROR, STATE_SUCCESS
-from core_duel.services.auth_service import AuthError
+from core_duel.services.errors import AuthError
 
 
 class LoginScreen(Screen):

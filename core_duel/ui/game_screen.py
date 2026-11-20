@@ -164,6 +164,8 @@ class GameScreen(Screen):
         self._keyboard = None
         self._mouse = (0.0, 0.0)
         self._result_applied = False
+        self._net_deltas = (0, 0)
+        self._got_state = False
 
         root = FloatLayout()
         self.arena = ArenaView()
@@ -216,8 +218,14 @@ class GameScreen(Screen):
             opacity=0,
             disabled=True,
         )
-        card.add_widget(Label(text="PAUSED", bold=True, font_size="22sp", size_hint_y=None, height=36))
-        resume = CyberButton(text="RESUME", size_hint_y=None, height=44, bg_color=list(ACCENT_CYAN))
+        card.add_widget(
+            Label(
+                text="PAUSED", bold=True, font_size="22sp", size_hint_y=None, height=36
+            )
+        )
+        resume = CyberButton(
+            text="RESUME", size_hint_y=None, height=44, bg_color=list(ACCENT_CYAN)
+        )
         resume.color = (0.02, 0.05, 0.08, 1)
         resume.bind(on_release=lambda *_: self.set_paused(False))
         forfeit = CyberButton(
@@ -241,15 +249,33 @@ class GameScreen(Screen):
             opacity=0,
             disabled=True,
         )
-        self.result_title = Label(text="MATCH COMPLETE", bold=True, font_size="22sp", size_hint_y=None, height=36)
-        self.result_delta = Label(text="", font_size="16sp", size_hint_y=None, height=28)
+        self.result_title = Label(
+            text="MATCH COMPLETE",
+            bold=True,
+            font_size="22sp",
+            size_hint_y=None,
+            height=36,
+        )
+        self.result_delta = Label(
+            text="", font_size="16sp", size_hint_y=None, height=28
+        )
         self.result_stats = Label(text="", color=TEXT_MUTED, font_size="13sp")
-        again = CyberButton(text="PLAY AGAIN", size_hint_y=None, height=42, bg_color=list(ACCENT_CYAN))
+        again = CyberButton(
+            text="PLAY AGAIN", size_hint_y=None, height=42, bg_color=list(ACCENT_CYAN)
+        )
         again.color = (0.02, 0.05, 0.08, 1)
         again.bind(on_release=lambda *_: self.play_again())
-        lobby = CyberButton(text="LOBBY", size_hint_y=None, height=42, bg_color=list(SURFACE_ELEVATED))
+        lobby = CyberButton(
+            text="LOBBY", size_hint_y=None, height=42, bg_color=list(SURFACE_ELEVATED)
+        )
         lobby.bind(on_release=lambda *_: self.return_lobby())
-        for w in (self.result_title, self.result_delta, self.result_stats, again, lobby):
+        for w in (
+            self.result_title,
+            self.result_delta,
+            self.result_stats,
+            again,
+            lobby,
+        ):
             card.add_widget(w)
         return card
 
@@ -273,21 +299,28 @@ class GameScreen(Screen):
         self.paused = False
         self.finished = False
         self._result_applied = False
+        self._got_state = False
         self._keys.clear()
         self.pause_card.opacity = 0
         self.pause_card.disabled = True
         self.result_card.opacity = 0
         self.result_card.disabled = True
         if self.mode == "local":
-            self.hint.text = "P1 WASD/SPACE/L-SHIFT   •   P2 Arrows/ENTER/R-SHIFT   •   ESC pause"
+            self.hint.text = (
+                "P1 WASD/SPACE/L-SHIFT   •   P2 Arrows/ENTER/R-SHIFT   •   ESC pause"
+            )
         elif self.mode == "bot":
             self.hint.text = "P1 WASD/SPACE/L-SHIFT + mouse aim   •   ESC pause   •   training drone online"
         else:
-            self.hint.text = "WASD move  •  SPACE fire  •  L-SHIFT dash  •  mouse aim  •  ESC pause"
+            self.hint.text = (
+                "CLOUD DUEL  •  WASD / SPACE / L-SHIFT / mouse aim  •  ESC pause"
+            )
 
         self._keyboard = Window.request_keyboard(self._keyboard_closed, self, "text")
         if self._keyboard:
-            self._keyboard.bind(on_key_down=self._on_key_down, on_key_up=self._on_key_up)
+            self._keyboard.bind(
+                on_key_down=self._on_key_down, on_key_up=self._on_key_up
+            )
         Window.bind(
             mouse_pos=self._on_mouse,
             on_key_down=self._on_window_key,
@@ -305,7 +338,9 @@ class GameScreen(Screen):
             on_key_up=self._on_window_key_up,
         )
         if self._keyboard:
-            self._keyboard.unbind(on_key_down=self._on_key_down, on_key_up=self._on_key_up)
+            self._keyboard.unbind(
+                on_key_down=self._on_key_down, on_key_up=self._on_key_up
+            )
             self._keyboard = None
         if self.net:
             self.net.close()
@@ -321,7 +356,9 @@ class GameScreen(Screen):
 
     def _keyboard_closed(self):
         if self._keyboard:
-            self._keyboard.unbind(on_key_down=self._on_key_down, on_key_up=self._on_key_up)
+            self._keyboard.unbind(
+                on_key_down=self._on_key_down, on_key_up=self._on_key_up
+            )
             self._keyboard = None
 
     def _on_mouse(self, _window, pos):
@@ -384,7 +421,9 @@ class GameScreen(Screen):
         self._layout_overlays()
 
     def forfeit(self):
-        if self.engine and not self.finished:
+        if self.mode == "net" and self.net:
+            self.net.send({"type": "forfeit"})
+        elif self.engine and not self.finished:
             self.engine.over = True
             self.engine.winner_id = self.engine.p2.user_id
         self._complete_match()
@@ -437,7 +476,11 @@ class GameScreen(Screen):
         engine = self.engine
         if engine is None:
             return
-        if self.paused or self.finished:
+        if self.finished:
+            self.arena.redraw()
+            self._refresh_hud()
+            return
+        if self.paused and self.mode != "net":
             self.arena.redraw()
             self._refresh_hud()
             return
@@ -450,44 +493,42 @@ class GameScreen(Screen):
                 self.timer_hud.text = "LINKING..."
                 self.arena.redraw()
                 return
-            if self.is_host:
-                for msg in self.net.drain():
-                    if msg.get("type") == "input":
-                        d = msg.get("i", {})
-                        p2 = InputState(
-                            d.get("mx", 0),
-                            d.get("my", 0),
-                            d.get("f", False),
-                            d.get("d", False),
-                            d.get("ax"),
-                            d.get("ay"),
-                        )
-                engine.step(dt, p1, p2)
-                self.net.send({"type": "state", "s": engine.to_net_state()})
-            else:
-                self.net.send(
-                    {
-                        "type": "input",
-                        "i": {
-                            "mx": p1.move_x,
-                            "my": p1.move_y,
-                            "f": p1.fire,
-                            "d": p1.dash,
-                            "ax": p1.aim_x,
-                            "ay": p1.aim_y,
-                        },
-                    }
-                )
-                for msg in self.net.drain():
-                    if msg.get("type") == "state":
-                        engine.apply_net_state(msg["s"])
+            if not self._got_state:
+                self.timer_hud.text = "WAITING FOR RIVAL..."
+            self.net.send(
+                {
+                    "type": "input",
+                    "i": {
+                        "mx": p1.move_x,
+                        "my": p1.move_y,
+                        "f": p1.fire,
+                        "d": p1.dash,
+                        "ax": p1.aim_x,
+                        "ay": p1.aim_y,
+                    },
+                }
+            )
+            for msg in self.net.drain():
+                if msg.get("type") == "state":
+                    engine.apply_net_state(msg["s"])
+                    state = msg["s"]
+                    self._got_state = True
+                    self._net_deltas = (
+                        int(state.get("p1d") or 0),
+                        int(state.get("p2d") or 0),
+                    )
         else:
             engine.step(dt, p1, p2)
-
-        if self.telemetry and (self.mode != "net" or self.is_host):
-            self.telemetry.record_tick(
-                engine.tick, engine.p1, engine.p2, p1, p2, engine.last_events, engine.p1.user_id
-            )
+            if self.telemetry:
+                self.telemetry.record_tick(
+                    engine.tick,
+                    engine.p1,
+                    engine.p2,
+                    p1,
+                    p2,
+                    engine.last_events,
+                    engine.p1.user_id,
+                )
 
         if engine.over:
             self._complete_match()
@@ -538,26 +579,37 @@ class GameScreen(Screen):
         self.pause_card.disabled = True
         engine = self.engine
         app = App.get_running_app()
-        if self.telemetry:
+        if self.telemetry and self.mode != "net":
             self.telemetry.flush()
         p1, p2 = engine.p1, engine.p2
         winner_id = engine.winner_id
-        persist = self.mode != "net" or self.is_host
         p1_delta = p2_delta = 0
-        if persist:
-            if winner_id == p1.user_id:
-                p1_delta, p2_delta = elo_deltas(p1.score, p2.score)
-                app.db.apply_match_result(p1.user_id, p2.user_id, p1_delta, p2_delta)
-            elif winner_id == p2.user_id:
-                p2_delta, p1_delta = elo_deltas(p2.score, p1.score)
-                app.db.apply_match_result(p2.user_id, p1.user_id, p2_delta, p1_delta)
-            duration = MATCH_SECONDS - engine.time_left if not engine.sudden_death else MATCH_SECONDS + 0.01
-            app.db.finalize_match(self.match_id, winner_id, p1_delta, p2_delta, max(0.0, duration))
+        duration = (
+            MATCH_SECONDS - engine.time_left
+            if not engine.sudden_death
+            else MATCH_SECONDS
+        )
+        if self.mode == "net":
+            p1_delta, p2_delta = self._net_deltas
+            try:
+                info = app.api.get_match(self.match_id)
+                p1_delta = int(info.get("p1_score_delta") or p1_delta or 0)
+                p2_delta = int(info.get("p2_score_delta") or p2_delta or 0)
+                winner_id = info.get("winner_id") or winner_id
+            except Exception:
+                pass
         else:
-            if winner_id == p1.user_id:
-                p1_delta, p2_delta = elo_deltas(p1.score, p2.score)
-            elif winner_id == p2.user_id:
-                p2_delta, p1_delta = elo_deltas(p2.score, p1.score)
+            try:
+                info = app.api.complete_match(
+                    self.match_id, winner_id, max(0.0, duration)
+                )
+                p1_delta = int(info.get("p1_score_delta") or 0)
+                p2_delta = int(info.get("p2_score_delta") or 0)
+            except Exception:
+                if winner_id == p1.user_id:
+                    p1_delta, p2_delta = elo_deltas(p1.score, p2.score)
+                elif winner_id == p2.user_id:
+                    p2_delta, p1_delta = elo_deltas(p2.score, p1.score)
 
         local = app.current_user or {}
         local_id = local.get("user_id")

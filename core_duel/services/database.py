@@ -53,6 +53,20 @@ class DatabaseManager:
             user = s.get(User, user_id)
             return user_to_dict(user) if user else None
 
+    def ensure_named_guest(self, username: str, score: int = 1000) -> dict[str, Any]:
+        existing = self.get_user_by_username(username)
+        if existing:
+            return user_to_dict(existing)
+        import uuid
+
+        return self.insert_user(
+            user_id=str(uuid.uuid4()),
+            username=username,
+            password_hash=None,
+            is_guest=True,
+            score=score,
+        )
+
     def get_user_by_username(self, username: str) -> Optional[User]:
         with self.session() as s:
             return s.scalar(

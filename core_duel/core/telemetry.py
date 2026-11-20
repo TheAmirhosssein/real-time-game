@@ -4,20 +4,22 @@ from __future__ import annotations
 
 import json
 import time
-from typing import TYPE_CHECKING
+from collections.abc import Callable
+from typing import Optional
 
 from core_duel.core.entities import InputState, PlayerCore
-
-if TYPE_CHECKING:
-    from core_duel.services.database import DatabaseManager
 
 SAMPLE_EVERY_TICKS = 4  # 60 FPS → 15 Hz
 
 
 class TelemetryBuffer:
-    def __init__(self, match_id: str, db: "DatabaseManager") -> None:
+    def __init__(
+        self,
+        match_id: str,
+        flush_rows: Optional[Callable[[list[tuple]], None]] = None,
+    ) -> None:
         self.match_id = match_id
-        self.db = db
+        self._flush_rows = flush_rows
         self._rows: list[tuple] = []
         self.shots_p1 = 0
         self.shots_p2 = 0
@@ -60,7 +62,9 @@ class TelemetryBuffer:
         if len(self._rows) >= 120:
             self.flush()
 
-    def _row(self, player: PlayerCore, tick: int, now_ms: int, inp: InputState) -> tuple:
+    def _row(
+        self, player: PlayerCore, tick: int, now_ms: int, inp: InputState
+    ) -> tuple:
         flags = json.dumps({"dash": bool(inp.dash), "fire": bool(inp.fire)})
         return (
             self.match_id,
@@ -77,7 +81,8 @@ class TelemetryBuffer:
 
     def flush(self) -> None:
         rows, self._rows = self._rows, []
-        self.db.insert_movement_logs(rows)
+        if self._flush_rows:
+            self._flush_rows(rows)
 
     def summary(self, local_is_p1: bool) -> dict:
         shots = self.shots_p1 if local_is_p1 else self.shots_p2

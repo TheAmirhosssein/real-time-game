@@ -494,6 +494,10 @@ class GameEngine:
         self.winner_id = state["win"]
         unpack(self.p1, state["p1"])
         unpack(self.p2, state["p2"])
+        if state.get("p1n"):
+            self.p1.callsign = state["p1n"]
+        if state.get("p2n"):
+            self.p2.callsign = state["p2n"]
         self.node.active = state["na"]
         self.projectiles = [
             Projectile(x=s["x"], y=s["y"], vx=0, vy=0, owner_id=s["o"], radius=s["r"], kind=s["k"])

@@ -9,13 +9,10 @@ import uuid
 from typing import Any, Optional
 
 from core_duel.services.database import DatabaseManager, user_to_dict
+from core_duel.services.errors import AuthError
 
 CALLSIGN_RE = re.compile(r"^[A-Za-z0-9_]{3,16}$")
 PBKDF2_ROUNDS = 120_000
-
-
-class AuthError(Exception):
-    pass
 
 
 class AuthService:

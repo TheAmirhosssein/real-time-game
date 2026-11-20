@@ -94,7 +94,12 @@ class LobbyScreen(Screen):
         user = app.current_user
         self._searching = True
         self._bot_armed = False
-        app.matchmaking.enqueue(user, self.ids.arena_spinner.text)
+        try:
+            app.matchmaking.enqueue(user, self.ids.arena_spinner.text)
+        except Exception as exc:
+            self.queue_status = str(exc)
+            self._searching = False
+            return
         self.queue_status = "Entered score-range queue."
         self.slot2_ready = "SEARCHING..."
         self._stop_poll()
@@ -114,15 +119,12 @@ class LobbyScreen(Screen):
         if not user:
             return
         self.cancel_search()
-        rival = app.ensure_local_rival()
-        match_id = app.matchmaking.create_local_match(
-            user, rival, self.ids.arena_spinner.text
-        )
+        session = app.matchmaking.create_practice("local", self.ids.arena_spinner.text)
         app.start_match(
-            match_id=match_id,
-            opponent=rival,
+            match_id=session["match_id"],
+            opponent=session["opponent"],
             mode="local",
-            arena_preset=self.ids.arena_spinner.text,
+            arena_preset=session["arena_preset"],
             is_host=True,
         )
 
@@ -131,7 +133,11 @@ class LobbyScreen(Screen):
         user = app.current_user
         if not user or not self._searching:
             return
-        status = app.matchmaking.poll(user["user_id"])
+        try:
+            status = app.matchmaking.poll(user["user_id"])
+        except Exception as exc:
+            self.queue_status = str(exc)
+            return
         self.queue_detail = (
             f"Elapsed {status.elapsed:0.0f}s   •   Searching: "
             f"{status.bracket_low} – {status.bracket_high} MMR..."
@@ -139,7 +145,7 @@ class LobbyScreen(Screen):
         self.queue_status = f"Bracket ±{status.range_limit}  •  {status.arena_preset}"
 
         if status.matched and status.opponent_id:
-            opponent = app.db.get_user_by_id(status.opponent_id)
+            opponent = app.api.get_user(status.opponent_id)
             if opponent:
                 self._lock_opponent(opponent)
                 self._stop_poll()
@@ -171,17 +177,14 @@ class LobbyScreen(Screen):
         if not user:
             return
         app.matchmaking.cancel(user["user_id"])
-        bot = app.ensure_training_drone()
-        self._lock_opponent(bot)
-        match_id = app.matchmaking.create_local_match(
-            user, bot, self.ids.arena_spinner.text
-        )
+        session = app.matchmaking.create_practice("bot", self.ids.arena_spinner.text)
+        self._lock_opponent(session["opponent"])
         self._searching = False
         self._stop_poll()
         app.start_match(
-            match_id=match_id,
-            opponent=bot,
+            match_id=session["match_id"],
+            opponent=session["opponent"],
             mode="bot",
-            arena_preset=self.ids.arena_spinner.text,
+            arena_preset=session["arena_preset"],
             is_host=True,
         )
