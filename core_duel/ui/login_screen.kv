@@ -1,95 +1,140 @@
 <LoginScreen>:
     name: "login_screen"
-    canvas.before:
-        Color:
-            rgba: BG_VOID
-        Rectangle:
-            pos: self.pos
-            size: self.size
+
+    ArenaBackdrop:
+        size_hint: 1, 1
 
     PanelCard:
         orientation: "vertical"
         size_hint: None, None
-        size: "420dp", "460dp"
+        size: "420dp", "508dp"
         pos_hint: {"center_x": 0.5, "center_y": 0.5}
-        padding: "28dp"
-        spacing: "10dp"
+        padding: ["32dp", "28dp", "32dp", "24dp"]
+        spacing: "0dp"
         bg_color: SURFACE_PANEL
         border_color: BORDER_CONDUIT
 
         Label:
             text: "CORE DUEL  //  1V1"
-            font_size: "12sp"
-            color: ACCENT_CYAN
+            font_name: "Rajdhani"
+            font_size: "13sp"
             bold: True
+            color: ACCENT_CYAN
             size_hint_y: None
             height: "22dp"
             halign: "center"
+            valign: "middle"
             text_size: self.size
 
         Label:
             text: "PILOT LOGIN"
-            font_size: "26sp"
+            font_name: "Rajdhani"
+            font_size: "32sp"
             bold: True
+            color: TEXT_PRIMARY
             size_hint_y: None
-            height: "36dp"
+            height: "42dp"
             halign: "center"
+            valign: "middle"
             text_size: self.size
 
         Label:
             text: "Authenticate to enter the containment lobby."
+            font_name: "Inter"
             font_size: "13sp"
             color: TEXT_MUTED
             size_hint_y: None
-            height: "28dp"
+            height: "24dp"
             halign: "center"
+            valign: "middle"
             text_size: self.size
+
+        Widget:
+            size_hint_y: None
+            height: "22dp"
 
         CyberInput:
             id: callsign
             hint_text: "Callsign / Username"
+            font_name: "JetBrainsMono"
             size_hint_y: None
-            height: "44dp"
+            height: "52dp"
+            write_tab: False
 
-        CyberInput:
+        Widget:
+            size_hint_y: None
+            height: "12dp"
+
+        PasswordField:
             id: password
             hint_text: "Password"
-            password: True
             size_hint_y: None
-            height: "44dp"
+            height: "52dp"
 
         Label:
+            id: status
             text: root.status_text
             color: root.status_color
+            font_name: "Inter"
             font_size: "12sp"
+            markup: True
             size_hint_y: None
-            height: "22dp"
+            height: "22dp" if root.status_text else "14dp"
+            opacity: 1 if root.status_text else 0
             halign: "center"
+            valign: "middle"
             text_size: self.size
 
         CyberButton:
             text: "ENTER LOBBY"
+            font_name: "Rajdhani"
+            font_size: "16sp"
             size_hint_y: None
-            height: "46dp"
+            height: "50dp"
+            radius_dp: 16
+            halign: "center"
+            valign: "middle"
+            text_size: self.size
             bg_color: ACCENT_CYAN
             border_color: ACCENT_CYAN
-            color: 0.02, 0.05, 0.08, 1
+            color: 0.035, 0.051, 0.086, 1
             on_release: root.do_login()
+
+        Widget:
+            size_hint_y: None
+            height: "12dp"
 
         CyberButton:
             text: "CONTINUE AS GUEST"
+            font_name: "Rajdhani"
+            font_size: "16sp"
             size_hint_y: None
-            height: "44dp"
+            height: "50dp"
+            radius_dp: 16
+            halign: "center"
+            valign: "middle"
+            text_size: self.size
             bg_color: SURFACE_ELEVATED
             border_color: BORDER_CONDUIT
+            color: TEXT_PRIMARY
             on_release: root.do_guest()
+
+        Widget:
+            size_hint_y: None
+            height: "10dp"
 
         Button:
             text: "CREATE NEW ACCOUNT"
+            font_name: "Rajdhani"
+            font_size: "13sp"
+            bold: True
             background_normal: ""
             background_down: ""
             background_color: 0, 0, 0, 0
             color: ACCENT_CYAN
+            halign: "center"
+            valign: "middle"
+            text_size: self.size
             size_hint_y: None
             height: "32dp"
             on_release: root.go_register()

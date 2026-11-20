@@ -1,205 +1,332 @@
+#:import asset core_duel.ui.lobby_widgets.asset
+
 <LobbyScreen>:
     name: "lobby_screen"
-    canvas.before:
-        Color:
-            rgba: BG_VOID
-        Rectangle:
-            pos: self.pos
-            size: self.size
+
+    EmberBackdrop:
+        size_hint: 1, 1
 
     BoxLayout:
         orientation: "vertical"
-        padding: "16dp"
-        spacing: "12dp"
+        padding: ["14dp", "12dp", "14dp", "10dp"]
+        spacing: "10dp"
 
-        PanelCard:
+        NeonPanel:
             orientation: "horizontal"
             size_hint_y: None
-            height: "64dp"
-            padding: ["16dp", "8dp"]
-            spacing: "12dp"
+            height: "72dp"
+            padding: ["10dp", "8dp"]
+            spacing: "10dp"
+            border_color: ACCENT_CYAN
             bg_color: SURFACE_PANEL
+
+            HexPortrait:
+                size_hint_x: None
+                width: self.height
+                source: asset("cyan_core_mech.png")
+                accent: ACCENT_CYAN
 
             BoxLayout:
                 orientation: "vertical"
                 size_hint_x: 0.28
+                padding: ["4dp", "4dp"]
                 Label:
                     text: root.callsign
+                    font_name: "Rajdhani"
+                    font_size: "22sp"
                     bold: True
-                    font_size: "18sp"
-                    color: ACCENT_CYAN
+                    color: TEXT_PRIMARY
+                    halign: "left"
+                    valign: "bottom"
+                    text_size: self.size
                 Label:
-                    text: root.badge
+                    text: root.badge_line
+                    font_name: "JetBrainsMono"
                     font_size: "11sp"
-                    color: TEXT_MUTED
+                    color: ACCENT_CYAN
+                    halign: "left"
+                    valign: "top"
+                    text_size: self.size
 
-            Label:
+            LcdReadout:
                 text: root.mmr_text
-                size_hint_x: 0.22
-                font_size: "16sp"
-                bold: True
-                color: TEXT_PRIMARY
-                halign: "center"
-                text_size: self.size
+                size_hint_x: 0.24
 
-            Label:
+            LcdReadout:
                 text: root.record_text
-                size_hint_x: 0.22
-                color: TEXT_MUTED
-                halign: "center"
-                text_size: self.size
-
-            CyberButton:
-                text: "LOG OUT"
                 size_hint_x: 0.18
-                bg_color: SURFACE_ELEVATED
+                color: TEXT_PRIMARY
+                font_name: "JetBrainsMono"
+                font_size: "16sp"
+
+            LogoutArcade:
+                size_hint_x: 0.16
                 on_release: root.logout()
 
         BoxLayout:
-            spacing: "14dp"
+            spacing: "12dp"
 
-            PanelCard:
+            NeonPanel:
                 orientation: "vertical"
-                padding: "18dp"
-                spacing: "10dp"
-                size_hint_x: 0.52
+                size_hint_x: 0.50
+                padding: "14dp"
+                spacing: "8dp"
+                border_color: ACCENT_CYAN
                 bg_color: SURFACE_PANEL
 
                 Label:
                     text: "MATCH CONFIGURATION"
+                    font_name: "Rajdhani"
                     bold: True
                     color: ACCENT_CYAN
                     font_size: "13sp"
                     size_hint_y: None
-                    height: "22dp"
+                    height: "18dp"
+                    halign: "center"
+                    text_size: self.size
 
                 Label:
                     text: "Arena Preset"
+                    font_name: "Inter"
                     color: TEXT_MUTED
-                    font_size: "12sp"
+                    font_size: "11sp"
                     size_hint_y: None
-                    height: "18dp"
+                    height: "14dp"
+                    halign: "center"
+                    text_size: self.size
 
                 Spinner:
                     id: arena_spinner
                     text: "Standard Containment"
                     values: ["Standard Containment", "Twin Pillars", "Overclocked"]
+                    font_name: "Rajdhani"
+                    font_size: "15sp"
                     size_hint_y: None
-                    height: "42dp"
+                    height: "40dp"
                     background_normal: ""
-                    background_color: SURFACE_ELEVATED
+                    background_color: 0.07, 0.11, 0.18, 1
                     color: TEXT_PRIMARY
 
-                CyberButton:
+                TacticalButton:
                     text: "FIND 1V1 MATCH"
                     size_hint_y: None
-                    height: "48dp"
+                    height: "44dp"
                     bg_color: ACCENT_CYAN
                     border_color: ACCENT_CYAN
-                    color: 0.02, 0.05, 0.08, 1
+                    color: 0.035, 0.051, 0.086, 1
                     on_release: root.find_match()
 
-                PanelCard:
-                    orientation: "vertical"
-                    padding: "12dp"
-                    spacing: "6dp"
+                BoxLayout:
                     size_hint_y: None
-                    height: "110dp"
-                    bg_color: SURFACE_ELEVATED
+                    height: "92dp"
+                    spacing: "10dp"
+                    PixelSprite:
+                        source: asset("arena_preview_map.png")
+                        size_hint_x: 0.62
                     Label:
-                        text: root.queue_status
-                        font_size: "14sp"
-                        bold: True
-                    Label:
-                        text: root.queue_detail
-                        font_size: "12sp"
+                        text: "Arena Preview"
+                        font_name: "Inter"
                         color: TEXT_MUTED
-                    CyberButton:
-                        text: "CANCEL SEARCH"
-                        size_hint_y: None
-                        height: "36dp"
-                        bg_color: SURFACE_PANEL
-                        on_release: root.cancel_search()
+                        font_size: "13sp"
+                        valign: "middle"
+                        halign: "left"
+                        text_size: self.size
 
-                CyberButton:
-                    text: "LOCAL 1V1  (SAME KEYBOARD)"
+                TacticalButton:
+                    text: "CANCEL SEARCH"
                     size_hint_y: None
-                    height: "46dp"
-                    bg_color: SURFACE_ELEVATED
+                    height: "36dp"
+                    bg_color: 0.42, 0.08, 0.12, 1
+                    border_color: 0.75, 0.16, 0.20, 1
+                    color: TEXT_PRIMARY
+                    font_size: "14sp"
+                    on_release: root.cancel_search()
+
+                TacticalButton:
+                    text: "LOCAL 1V1 (SAME KEYBOARD)"
+                    size_hint_y: None
+                    height: "42dp"
+                    bg_color: 0.07, 0.10, 0.16, 1
                     border_color: ACCENT_AMBER
+                    color: ACCENT_AMBER
                     on_release: root.local_match()
 
-                Label:
-                    text: "P1  WASD + SPACE fire + L-SHIFT dash\nP2  Arrows + ENTER fire + R-SHIFT dash"
-                    color: TEXT_MUTED
-                    font_size: "12sp"
-                    halign: "left"
-                    valign: "top"
-                    text_size: self.size
+                BoxLayout:
+                    size_hint_y: None
+                    height: "34dp"
+                    spacing: "6dp"
+                    Label:
+                        text: "P1"
+                        font_name: "PressStart2P"
+                        font_size: "8sp"
+                        color: ACCENT_CYAN
+                        size_hint_x: 0.10
+                    Keycap:
+                        text: "WASD"
+                        accent: ACCENT_CYAN
+                        size_hint_x: 0.22
+                    Keycap:
+                        text: "SPACE Fire"
+                        accent: ACCENT_CYAN
+                        size_hint_x: 0.34
+                    Keycap:
+                        text: "L-SHIFT Dash"
+                        accent: ACCENT_CYAN
+                        size_hint_x: 0.34
 
-            PanelCard:
+                BoxLayout:
+                    size_hint_y: None
+                    height: "34dp"
+                    spacing: "6dp"
+                    Label:
+                        text: "P2"
+                        font_name: "PressStart2P"
+                        font_size: "8sp"
+                        color: ACCENT_AMBER
+                        size_hint_x: 0.10
+                    Keycap:
+                        text: "ARROWS"
+                        accent: ACCENT_AMBER
+                        size_hint_x: 0.22
+                    Keycap:
+                        text: "ENTER Fire"
+                        accent: ACCENT_AMBER
+                        size_hint_x: 0.34
+                    Keycap:
+                        text: "R-SHIFT Dash"
+                        accent: ACCENT_AMBER
+                        size_hint_x: 0.34
+
+            NeonPanel:
                 orientation: "vertical"
-                padding: "18dp"
-                spacing: "12dp"
-                size_hint_x: 0.48
+                size_hint_x: 0.50
+                padding: "14dp"
+                spacing: "10dp"
+                border_color: BORDER_CONDUIT
                 bg_color: SURFACE_PANEL
 
                 Label:
                     text: "VERSUS READINESS"
-                    bold: True
+                    font_name: "Rajdhani"
                     color: TEXT_MUTED
                     font_size: "13sp"
                     size_hint_y: None
-                    height: "20dp"
+                    height: "16dp"
+                    halign: "center"
+                    text_size: self.size
 
-                PanelCard:
-                    orientation: "vertical"
-                    padding: "14dp"
-                    spacing: "4dp"
-                    bg_color: SURFACE_ELEVATED
+                NeonPanel:
+                    orientation: "horizontal"
+                    padding: "12dp"
+                    spacing: "12dp"
                     border_color: ACCENT_CYAN
-                    Label:
-                        text: "SLOT 01"
-                        color: ACCENT_CYAN
-                        font_size: "11sp"
-                        size_hint_y: None
-                        height: "16dp"
-                    Label:
-                        text: root.slot1_name
-                        bold: True
-                        font_size: "22sp"
-                    Label:
-                        text: root.slot1_meta
-                        color: TEXT_MUTED
-                    Label:
-                        text: "READY"
-                        color: STATE_SUCCESS
-                        bold: True
-                        size_hint_y: None
-                        height: "24dp"
+                    bg_color: 0.05, 0.09, 0.12, 1
+                    PixelSprite:
+                        source: asset("cyan_core_mech.png")
+                        size_hint_x: 0.38
+                    BoxLayout:
+                        orientation: "vertical"
+                        Label:
+                            text: "SLOT 01"
+                            font_name: "JetBrainsMono"
+                            color: ACCENT_CYAN
+                            font_size: "11sp"
+                            size_hint_y: None
+                            height: "16dp"
+                        Label:
+                            text: root.slot1_name
+                            font_name: "Rajdhani"
+                            bold: True
+                            font_size: "22sp"
+                            color: TEXT_PRIMARY
+                        Label:
+                            text: root.slot1_meta
+                            font_name: "Inter"
+                            color: TEXT_MUTED
+                            font_size: "13sp"
+                            size_hint_y: None
+                            height: "20dp"
+                        Label:
+                            text: "READY"
+                            font_name: "PressStart2P"
+                            font_size: "8sp"
+                            color: STATE_SUCCESS
+                            size_hint_y: None
+                            height: "20dp"
 
-                PanelCard:
-                    orientation: "vertical"
-                    padding: "14dp"
-                    spacing: "4dp"
-                    bg_color: SURFACE_ELEVATED
+                NeonPanel:
+                    orientation: "horizontal"
+                    padding: "12dp"
+                    spacing: "8dp"
                     border_color: ACCENT_AMBER
+                    bg_color: 0.10, 0.05, 0.04, 1
+                    RadarSweep:
+                        size_hint_x: 0.28
+                        opacity: 1 if root.searching else 0.55
+                    BoxLayout:
+                        orientation: "vertical"
+                        size_hint_x: 0.42
+                        Label:
+                            text: "SLOT 02"
+                            font_name: "JetBrainsMono"
+                            color: ACCENT_AMBER
+                            font_size: "11sp"
+                            size_hint_y: None
+                            height: "16dp"
+                        Label:
+                            text: root.slot2_name
+                            font_name: "Rajdhani"
+                            bold: True
+                            font_size: "20sp"
+                            color: TEXT_PRIMARY
+                        Label:
+                            text: root.slot2_meta
+                            font_name: "Inter"
+                            color: TEXT_MUTED
+                            font_size: "12sp"
+                            size_hint_y: None
+                            height: "18dp"
+                        Label:
+                            text: root.slot2_ready
+                            font_name: "PressStart2P"
+                            font_size: "8sp"
+                            color: root.slot2_color
+                            size_hint_y: None
+                            height: "18dp"
+                    BoxLayout:
+                        orientation: "vertical"
+                        size_hint_x: 0.30
+                        PixelSprite:
+                            source: asset("orange_brawler_mech.png")
+                        Label:
+                            text: "Orange\nBrawler"
+                            font_name: "Inter"
+                            font_size: "11sp"
+                            color: ACCENT_AMBER
+                            halign: "center"
+                            valign: "top"
+                            text_size: self.size
+                            size_hint_y: None
+                            height: "28dp"
+
+                BoxLayout:
+                    size_hint_y: None
+                    height: "22dp"
+                    spacing: "8dp"
                     Label:
-                        text: "SLOT 02"
-                        color: ACCENT_AMBER
-                        font_size: "11sp"
-                        size_hint_y: None
-                        height: "16dp"
-                    Label:
-                        text: root.slot2_name
-                        bold: True
-                        font_size: "22sp"
-                    Label:
-                        text: root.slot2_meta
-                        color: TEXT_MUTED
-                    Label:
-                        text: root.slot2_ready
-                        color: root.slot2_color
-                        bold: True
-                        size_hint_y: None
-                        height: "24dp"
+                        text: root.link_status
+                        font_name: "PressStart2P"
+                        font_size: "7sp"
+                        color: STATE_SUCCESS
+                        valign: "middle"
+                        halign: "left"
+                        text_size: self.size
+                    Widget:
+                        size_hint_x: None
+                        width: "10dp"
+                        canvas:
+                            Color:
+                                rgba: STATE_SUCCESS
+                            Rectangle:
+                                pos: self.x, self.center_y - 6
+                                size: 8, 14

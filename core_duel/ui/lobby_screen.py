@@ -1,9 +1,9 @@
 from kivy.app import App
 from kivy.clock import Clock
-from kivy.properties import ListProperty, StringProperty
+from kivy.properties import BooleanProperty, ListProperty, StringProperty
 from kivy.uix.screenmanager import Screen
 
-from core_duel.palette import ACCENT_AMBER, STATE_SUCCESS
+from core_duel.palette import ACCENT_AMBER, STATE_SUCCESS, TEXT_MUTED
 from core_duel.services.matchmaking import ARENA_PRESETS
 
 
@@ -13,8 +13,11 @@ BOT_FALLBACK_SECONDS = 22.0
 class LobbyScreen(Screen):
     callsign = StringProperty("—")
     badge = StringProperty("GUEST")
+    badge_line = StringProperty("GUEST // ONLINE")
     mmr_text = StringProperty("1000 MMR")
-    record_text = StringProperty("0 W  /  0 L")
+    record_text = StringProperty("0 W / 0 L")
+    searching = BooleanProperty(False)
+    link_status = StringProperty("INITIATING // [ CORE_LINK STABLE ]")
     queue_status = StringProperty("Standby. Select an arena and queue for a duel.")
     queue_detail = StringProperty("")
     slot2_name = StringProperty("SEARCHING...")
@@ -58,8 +61,9 @@ class LobbyScreen(Screen):
         app.current_user = fresh
         self.callsign = fresh["username"]
         self.badge = "GUEST" if fresh["is_guest"] else "REGISTERED"
+        self.badge_line = f"{self.badge} // ONLINE"
         self.mmr_text = f"{fresh['score']} MMR"
-        self.record_text = f"{fresh['wins']} W  /  {fresh['losses']} L"
+        self.record_text = f"{fresh['wins']} W / {fresh['losses']} L"
         self.slot1_name = fresh["username"]
         self.slot1_meta = f"{fresh['score']} MMR"
 
@@ -67,9 +71,11 @@ class LobbyScreen(Screen):
         self.slot2_name = "SEARCHING..."
         self.slot2_meta = "Awaiting opponent lock"
         self.slot2_ready = "IDLE"
-        self.slot2_color = list(ACCENT_AMBER)
+        self.slot2_color = list(TEXT_MUTED)
+        self.searching = False
         self.queue_status = "Standby. Select an arena and queue for a duel."
         self.queue_detail = ""
+        self.link_status = "STANDBY // [ CORE_LINK IDLE ]"
 
     def _stop_poll(self):
         if self._poll is not None:
@@ -101,7 +107,10 @@ class LobbyScreen(Screen):
             self._searching = False
             return
         self.queue_status = "Entered score-range queue."
-        self.slot2_ready = "SEARCHING..."
+        self.slot2_name = "SEARCHING..."
+        self.slot2_ready = "IDLE"
+        self.searching = True
+        self.link_status = "INITIATING // [ CORE_LINK STABLE ]"
         self._stop_poll()
         self._poll = Clock.schedule_interval(self._on_poll, 0.4)
 
@@ -169,7 +178,9 @@ class LobbyScreen(Screen):
         self.slot2_meta = f"{opponent['score']} MMR"
         self.slot2_ready = "READY"
         self.slot2_color = list(STATE_SUCCESS)
+        self.searching = False
         self.queue_status = "Match found. Transferring to containment..."
+        self.link_status = "LOCKED // [ RIVAL SIGNATURE ACQUIRED ]"
 
     def _start_bot_fallback(self):
         app = self._app()

@@ -26,11 +26,35 @@ from core_duel.ui.game_screen import GameScreen
 from core_duel.ui.lobby_screen import LobbyScreen
 from core_duel.ui.login_screen import LoginScreen
 from core_duel.ui.register_screen import RegisterScreen
-from core_duel.ui.widgets import CyberButton, CyberInput, PanelCard
+from core_duel.ui.fonts import register_fonts
+from core_duel.ui.lobby_widgets import (
+    EmberBackdrop,
+    HexPortrait,
+    Keycap,
+    LcdReadout,
+    LogoutArcade,
+    NeonPanel,
+    PixelSprite,
+    RadarSweep,
+    TacticalButton,
+)
+from core_duel.ui.widgets import ArenaBackdrop, CyberButton, CyberInput, PanelCard, PasswordField
 
+register_fonts()
 Factory.register("CyberButton", cls=CyberButton)
 Factory.register("CyberInput", cls=CyberInput)
 Factory.register("PanelCard", cls=PanelCard)
+Factory.register("PasswordField", cls=PasswordField)
+Factory.register("ArenaBackdrop", cls=ArenaBackdrop)
+Factory.register("EmberBackdrop", cls=EmberBackdrop)
+Factory.register("HexPortrait", cls=HexPortrait)
+Factory.register("Keycap", cls=Keycap)
+Factory.register("LcdReadout", cls=LcdReadout)
+Factory.register("LogoutArcade", cls=LogoutArcade)
+Factory.register("NeonPanel", cls=NeonPanel)
+Factory.register("PixelSprite", cls=PixelSprite)
+Factory.register("RadarSweep", cls=RadarSweep)
+Factory.register("TacticalButton", cls=TacticalButton)
 
 UI_DIR = Path(__file__).resolve().parent / "ui"
 
