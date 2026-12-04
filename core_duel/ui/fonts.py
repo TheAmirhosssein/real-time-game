@@ -1,4 +1,4 @@
-"""Register Rajdhani, Inter, and JetBrains Mono for the tactical UI."""
+"""Register bundled UI, monospace, and Swiss-arcade display fonts."""
 
 from __future__ import annotations
 
@@ -12,6 +12,8 @@ FONT_DISPLAY = "Rajdhani"
 FONT_UI = "Inter"
 FONT_MONO = "JetBrainsMono"
 FONT_PIXEL = "PressStart2P"
+FONT_CONDENSED = "ArcadeCondensed"
+FONT_SANS = "SwissSans"
 
 
 def register_fonts() -> None:
@@ -37,3 +39,24 @@ def register_fonts() -> None:
     pixel = FONTS_DIR / "PressStart2P.ttf"
     if pixel.exists():
         LabelBase.register(FONT_PIXEL, fn_regular=str(pixel))
+
+    cond_reg = FONTS_DIR / "NimbusSansNarrow-Regular.otf"
+    cond_bold = FONTS_DIR / "NimbusSansNarrow-Bold.otf"
+    cond_bi = FONTS_DIR / "NimbusSansNarrow-BoldOblique.otf"
+    if cond_reg.exists():
+        LabelBase.register(
+            FONT_CONDENSED,
+            fn_regular=str(cond_reg),
+            fn_bold=str(cond_bold if cond_bold.exists() else cond_reg),
+            fn_italic=str(cond_bi if cond_bi.exists() else cond_reg),
+            fn_bolditalic=str(cond_bi if cond_bi.exists() else cond_bold),
+        )
+
+    sans_reg = FONTS_DIR / "NimbusSans-Regular.otf"
+    sans_bold = FONTS_DIR / "NimbusSans-Bold.otf"
+    if sans_reg.exists():
+        LabelBase.register(
+            FONT_SANS,
+            fn_regular=str(sans_reg),
+            fn_bold=str(sans_bold if sans_bold.exists() else sans_reg),
+        )

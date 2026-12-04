@@ -28,6 +28,8 @@ from core_duel.ui.login_screen import LoginScreen
 from core_duel.ui.register_screen import RegisterScreen
 from core_duel.ui.fonts import register_fonts
 from core_duel.ui.lobby_widgets import (
+    ArenaMapPreview,
+    ArenaTab,
     EmberBackdrop,
     HexPortrait,
     Keycap,
@@ -36,7 +38,10 @@ from core_duel.ui.lobby_widgets import (
     NeonPanel,
     PixelSprite,
     RadarSweep,
+    StatusPill,
     TacticalButton,
+    TacticalSpinner,
+    TacticalSpinnerOption,
 )
 from core_duel.ui.widgets import ArenaBackdrop, CyberButton, CyberInput, PanelCard, PasswordField
 
@@ -46,6 +51,8 @@ Factory.register("CyberInput", cls=CyberInput)
 Factory.register("PanelCard", cls=PanelCard)
 Factory.register("PasswordField", cls=PasswordField)
 Factory.register("ArenaBackdrop", cls=ArenaBackdrop)
+Factory.register("ArenaMapPreview", cls=ArenaMapPreview)
+Factory.register("ArenaTab", cls=ArenaTab)
 Factory.register("EmberBackdrop", cls=EmberBackdrop)
 Factory.register("HexPortrait", cls=HexPortrait)
 Factory.register("Keycap", cls=Keycap)
@@ -54,7 +61,10 @@ Factory.register("LogoutArcade", cls=LogoutArcade)
 Factory.register("NeonPanel", cls=NeonPanel)
 Factory.register("PixelSprite", cls=PixelSprite)
 Factory.register("RadarSweep", cls=RadarSweep)
+Factory.register("StatusPill", cls=StatusPill)
 Factory.register("TacticalButton", cls=TacticalButton)
+Factory.register("TacticalSpinner", cls=TacticalSpinner)
+Factory.register("TacticalSpinnerOption", cls=TacticalSpinnerOption)
 
 UI_DIR = Path(__file__).resolve().parent / "ui"
 

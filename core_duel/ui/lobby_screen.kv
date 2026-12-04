@@ -1,332 +1,664 @@
 #:import asset core_duel.ui.lobby_widgets.asset
+#:import OBSIDIAN core_duel.ui.lobby_widgets.OBSIDIAN
+#:import PLATE_BG core_duel.ui.lobby_widgets.PLATE_BG
+#:import PLATE_RAISED core_duel.ui.lobby_widgets.PLATE_RAISED
+#:import HAIRLINE core_duel.ui.lobby_widgets.HAIRLINE
+#:import BONE core_duel.ui.lobby_widgets.BONE
+#:import STONE core_duel.ui.lobby_widgets.STONE
+#:import P1_TEAL core_duel.ui.lobby_widgets.P1_TEAL
+#:import P2_ORANGE core_duel.ui.lobby_widgets.P2_ORANGE
+#:import SIGNAL_GREEN core_duel.ui.lobby_widgets.SIGNAL_GREEN
+#:import SIGNAL_RED core_duel.ui.lobby_widgets.SIGNAL_RED
 
 <LobbyScreen>:
     name: "lobby_screen"
 
     EmberBackdrop:
+        id: ember_bg
         size_hint: 1, 1
 
     BoxLayout:
         orientation: "vertical"
-        padding: ["14dp", "12dp", "14dp", "10dp"]
-        spacing: "10dp"
+        padding: 0
+        spacing: 0
 
-        NeonPanel:
+        # ── Flat Full-Width Top Bar ───────────────────────────────────────
+        BoxLayout:
             orientation: "horizontal"
             size_hint_y: None
-            height: "72dp"
-            padding: ["10dp", "8dp"]
-            spacing: "10dp"
-            border_color: ACCENT_CYAN
-            bg_color: SURFACE_PANEL
+            height: "64dp"
+            padding: ["22dp", "10dp", "22dp", "10dp"]
+            spacing: "16dp"
+            canvas.before:
+                Color:
+                    rgba: PLATE_BG
+                Rectangle:
+                    pos: self.pos
+                    size: self.size
+                Color:
+                    rgba: HAIRLINE
+                Rectangle:
+                    pos: self.x, self.y
+                    size: self.width, 1
 
+            # Brand Wordmark
+            BoxLayout:
+                orientation: "horizontal"
+                size_hint_x: None
+                width: "148dp"
+                spacing: "8dp"
+                Widget:
+                    size_hint_x: None
+                    width: "4dp"
+                    canvas:
+                        Color:
+                            rgba: P1_TEAL
+                        Rectangle:
+                            pos: self.x, self.y + 8
+                            size: 4, self.height - 16
+                BoxLayout:
+                    orientation: "vertical"
+                    Label:
+                        text: "CORE DUEL"
+                        font_name: "ArcadeCondensed"
+                        font_size: "24sp"
+                        bold: True
+                        italic: True
+                        color: BONE
+                        halign: "left"
+                        valign: "bottom"
+                        text_size: self.size
+                    Label:
+                        text: "1V1 ARENA"
+                        font_name: "JetBrainsMono"
+                        font_size: "9.5sp"
+                        color: STONE
+                        halign: "left"
+                        valign: "top"
+                        text_size: self.size
+
+            # Hairline separator
+            Widget:
+                size_hint_x: None
+                width: "1dp"
+                canvas:
+                    Color:
+                        rgba: HAIRLINE
+                    Rectangle:
+                        pos: self.x, self.y + 6
+                        size: 1, self.height - 12
+
+            # Player identity
             HexPortrait:
                 size_hint_x: None
                 width: self.height
                 source: asset("cyan_core_mech.png")
-                accent: ACCENT_CYAN
+                accent: P1_TEAL
 
             BoxLayout:
                 orientation: "vertical"
-                size_hint_x: 0.28
-                padding: ["4dp", "4dp"]
+                size_hint_x: 1
+                padding: ["0dp", "2dp"]
                 Label:
                     text: root.callsign
-                    font_name: "Rajdhani"
-                    font_size: "22sp"
+                    font_name: "ArcadeCondensed"
+                    font_size: "21sp"
                     bold: True
-                    color: TEXT_PRIMARY
+                    color: BONE
                     halign: "left"
                     valign: "bottom"
                     text_size: self.size
+                    shorten: True
+                    shorten_from: "right"
+                    max_lines: 1
                 Label:
                     text: root.badge_line
-                    font_name: "JetBrainsMono"
-                    font_size: "11sp"
-                    color: ACCENT_CYAN
+                    font_name: "SwissSans"
+                    font_size: "11.5sp"
+                    color: STONE
                     halign: "left"
                     valign: "top"
                     text_size: self.size
+                    shorten: True
+                    shorten_from: "right"
+                    max_lines: 1
 
-            LcdReadout:
-                text: root.mmr_text
-                size_hint_x: 0.24
+            # Clean tabular MMR readout (no fake LCD box)
+            BoxLayout:
+                orientation: "vertical"
+                size_hint_x: None
+                width: "96dp"
+                padding: ["0dp", "2dp"]
+                Label:
+                    text: "RATING"
+                    font_name: "JetBrainsMono"
+                    font_size: "9.5sp"
+                    color: STONE
+                    halign: "right"
+                    valign: "bottom"
+                    text_size: self.size
+                Label:
+                    text: root.mmr_value
+                    font_name: "JetBrainsMono"
+                    font_size: "18sp"
+                    bold: True
+                    color: BONE
+                    halign: "right"
+                    valign: "top"
+                    text_size: self.size
 
-            LcdReadout:
-                text: root.record_text
-                size_hint_x: 0.18
-                color: TEXT_PRIMARY
-                font_name: "JetBrainsMono"
-                font_size: "16sp"
+            Widget:
+                size_hint_x: None
+                width: "1dp"
+                canvas:
+                    Color:
+                        rgba: HAIRLINE
+                    Rectangle:
+                        pos: self.x, self.y + 8
+                        size: 1, self.height - 16
+
+            # Clean tabular Record readout
+            BoxLayout:
+                orientation: "vertical"
+                size_hint_x: None
+                width: "102dp"
+                padding: ["0dp", "2dp"]
+                Label:
+                    text: "RECORD"
+                    font_name: "JetBrainsMono"
+                    font_size: "9.5sp"
+                    color: STONE
+                    halign: "right"
+                    valign: "bottom"
+                    text_size: self.size
+                Label:
+                    text: root.record_text
+                    font_name: "JetBrainsMono"
+                    font_size: "15sp"
+                    color: BONE
+                    halign: "right"
+                    valign: "top"
+                    text_size: self.size
 
             LogoutArcade:
-                size_hint_x: 0.16
+                size_hint_x: None
+                width: "94dp"
+                size_hint_y: None
+                height: "36dp"
+                pos_hint: {"center_y": 0.5}
                 on_release: root.logout()
 
+        # ── Main Asymmetric Stage ─────────────────────────────────────────
         BoxLayout:
-            spacing: "12dp"
+            orientation: "horizontal"
+            padding: ["22dp", "18dp", "22dp", "14dp"]
+            spacing: "22dp"
 
-            NeonPanel:
+            # ── Left Column (43%): Arena & Match Controls ─────────────────
+            BoxLayout:
                 orientation: "vertical"
-                size_hint_x: 0.50
-                padding: "14dp"
-                spacing: "8dp"
-                border_color: ACCENT_CYAN
-                bg_color: SURFACE_PANEL
+                size_hint_x: 0.43
+                spacing: "10dp"
 
-                Label:
-                    text: "MATCH CONFIGURATION"
-                    font_name: "Rajdhani"
-                    bold: True
-                    color: ACCENT_CYAN
-                    font_size: "13sp"
-                    size_hint_y: None
-                    height: "18dp"
-                    halign: "center"
-                    text_size: self.size
-
-                Label:
-                    text: "Arena Preset"
-                    font_name: "Inter"
-                    color: TEXT_MUTED
-                    font_size: "11sp"
-                    size_hint_y: None
-                    height: "14dp"
-                    halign: "center"
-                    text_size: self.size
-
-                Spinner:
-                    id: arena_spinner
-                    text: "Standard Containment"
-                    values: ["Standard Containment", "Twin Pillars", "Overclocked"]
-                    font_name: "Rajdhani"
-                    font_size: "15sp"
-                    size_hint_y: None
-                    height: "40dp"
-                    background_normal: ""
-                    background_color: 0.07, 0.11, 0.18, 1
-                    color: TEXT_PRIMARY
-
-                TacticalButton:
-                    text: "FIND 1V1 MATCH"
-                    size_hint_y: None
-                    height: "44dp"
-                    bg_color: ACCENT_CYAN
-                    border_color: ACCENT_CYAN
-                    color: 0.035, 0.051, 0.086, 1
-                    on_release: root.find_match()
-
+                # Section label + preset tag
                 BoxLayout:
                     size_hint_y: None
-                    height: "92dp"
-                    spacing: "10dp"
-                    PixelSprite:
-                        source: asset("arena_preview_map.png")
-                        size_hint_x: 0.62
+                    height: "20dp"
                     Label:
-                        text: "Arena Preview"
-                        font_name: "Inter"
-                        color: TEXT_MUTED
-                        font_size: "13sp"
-                        valign: "middle"
+                        text: "ARENA"
+                        font_name: "ArcadeCondensed"
+                        font_size: "16sp"
+                        bold: True
+                        color: BONE
                         halign: "left"
+                        valign: "middle"
+                        text_size: self.size
+                    Label:
+                        text: root.arena_tag
+                        font_name: "JetBrainsMono"
+                        font_size: "10.5sp"
+                        color: P2_ORANGE if root.selected_arena == "Overclocked" else STONE
+                        halign: "right"
+                        valign: "middle"
                         text_size: self.size
 
-                TacticalButton:
-                    text: "CANCEL SEARCH"
+                # Segmented 3-Tab Arena Selector (replaces web-form dropdown)
+                BoxLayout:
                     size_hint_y: None
-                    height: "36dp"
-                    bg_color: 0.42, 0.08, 0.12, 1
-                    border_color: 0.75, 0.16, 0.20, 1
-                    color: TEXT_PRIMARY
-                    font_size: "14sp"
-                    on_release: root.cancel_search()
+                    height: "38dp"
+                    spacing: "4dp"
+                    ArenaTab:
+                        text: "STANDARD"
+                        selected: root.selected_arena == "Standard Containment"
+                        accent: P1_TEAL
+                        on_release: root.select_arena("Standard Containment")
+                    ArenaTab:
+                        text: "TWIN PILLARS"
+                        selected: root.selected_arena == "Twin Pillars"
+                        accent: P1_TEAL
+                        on_release: root.select_arena("Twin Pillars")
+                    ArenaTab:
+                        text: "OVERCLOCKED"
+                        selected: root.selected_arena == "Overclocked"
+                        accent: P2_ORANGE
+                        on_release: root.select_arena("Overclocked")
 
-                TacticalButton:
-                    text: "LOCAL 1V1 (SAME KEYBOARD)"
+                # Blueprint Arena Floor Plan
+                ArenaMapPreview:
+                    preset: root.selected_arena
+                    size_hint_y: 1
+
+                # Concise 1-line arena description
+                Label:
+                    text: root.arena_desc
+                    font_name: "SwissSans"
+                    font_size: "12.5sp"
+                    color: STONE
                     size_hint_y: None
-                    height: "42dp"
-                    bg_color: 0.07, 0.10, 0.16, 1
-                    border_color: ACCENT_AMBER
-                    color: ACCENT_AMBER
+                    height: "20dp"
+                    halign: "left"
+                    valign: "middle"
+                    text_size: self.size
+                    shorten: True
+                    max_lines: 1
+
+                # Queue status strip (subtle, highlights when searching or on error)
+                NeonPanel:
+                    orientation: "vertical"
+                    size_hint_y: None
+                    height: "46dp"
+                    padding: ["12dp", "6dp"]
+                    spacing: "1dp"
+                    radius_dp: 2
+                    bg_color: (0.14, 0.08, 0.08, 1) if root.queue_error else ((0.13, 0.10, 0.08, 1) if root.searching else PLATE_BG)
+                    border_color: SIGNAL_RED if root.queue_error else (P2_ORANGE if root.searching else HAIRLINE)
+                    accent_side: "left" if (root.searching or root.queue_error) else "none"
+                    accent_color: SIGNAL_RED if root.queue_error else P2_ORANGE
+                    Label:
+                        text: root.queue_status
+                        font_name: "SwissSans"
+                        font_size: "13sp"
+                        bold: True
+                        color: SIGNAL_RED if root.queue_error else (BONE if root.searching else BONE)
+                        halign: "left"
+                        valign: "middle"
+                        text_size: self.size
+                        shorten: True
+                        max_lines: 1
+                    Label:
+                        text: root.queue_detail
+                        font_name: "JetBrainsMono"
+                        font_size: "10sp"
+                        color: STONE
+                        halign: "left"
+                        valign: "middle"
+                        text_size: self.size
+                        shorten: True
+                        max_lines: 1
+
+                # Primary Matchmaking CTA + Cancel
+                BoxLayout:
+                    size_hint_y: None
+                    height: "46dp"
+                    spacing: "8dp"
+                    TacticalButton:
+                        text: "SEARCHING..." if root.searching else "FIND 1V1 MATCH"
+                        font_size: "20sp"
+                        italic: True
+                        size_hint_x: 0.70
+                        bg_color: P1_TEAL
+                        border_color: P1_TEAL
+                        color: OBSIDIAN
+                        disabled: root.searching
+                        on_release: root.find_match()
+                    TacticalButton:
+                        text: "CANCEL"
+                        font_size: "16sp"
+                        size_hint_x: 0.30
+                        bg_color: SIGNAL_RED
+                        border_color: SIGNAL_RED
+                        color: BONE
+                        disabled: not root.searching
+                        on_release: root.cancel_search()
+
+                # Local 1v1 Secondary Button
+                TacticalButton:
+                    text: "LOCAL 1V1  ·  SAME KEYBOARD"
+                    font_size: "16sp"
+                    size_hint_y: None
+                    height: "38dp"
+                    bg_color: PLATE_RAISED
+                    border_color: HAIRLINE
+                    color: BONE
                     on_release: root.local_match()
 
+                # Flat Controls Legend
                 BoxLayout:
+                    orientation: "vertical"
                     size_hint_y: None
-                    height: "34dp"
+                    height: "68dp"
                     spacing: "6dp"
-                    Label:
-                        text: "P1"
-                        font_name: "PressStart2P"
-                        font_size: "8sp"
-                        color: ACCENT_CYAN
-                        size_hint_x: 0.10
-                    Keycap:
-                        text: "WASD"
-                        accent: ACCENT_CYAN
-                        size_hint_x: 0.22
-                    Keycap:
-                        text: "SPACE Fire"
-                        accent: ACCENT_CYAN
-                        size_hint_x: 0.34
-                    Keycap:
-                        text: "L-SHIFT Dash"
-                        accent: ACCENT_CYAN
-                        size_hint_x: 0.34
+                    padding: ["0dp", "6dp", "0dp", "0dp"]
+                    canvas.before:
+                        Color:
+                            rgba: HAIRLINE
+                        Rectangle:
+                            pos: self.x, self.top
+                            size: self.width, 1
 
-                BoxLayout:
-                    size_hint_y: None
-                    height: "34dp"
-                    spacing: "6dp"
-                    Label:
-                        text: "P2"
-                        font_name: "PressStart2P"
-                        font_size: "8sp"
-                        color: ACCENT_AMBER
-                        size_hint_x: 0.10
-                    Keycap:
-                        text: "ARROWS"
-                        accent: ACCENT_AMBER
-                        size_hint_x: 0.22
-                    Keycap:
-                        text: "ENTER Fire"
-                        accent: ACCENT_AMBER
-                        size_hint_x: 0.34
-                    Keycap:
-                        text: "R-SHIFT Dash"
-                        accent: ACCENT_AMBER
-                        size_hint_x: 0.34
+                    BoxLayout:
+                        size_hint_y: None
+                        height: "26dp"
+                        spacing: "6dp"
+                        Label:
+                            text: "P1"
+                            font_name: "ArcadeCondensed"
+                            font_size: "14sp"
+                            bold: True
+                            color: P1_TEAL
+                            size_hint_x: 0.08
+                            halign: "left"
+                            text_size: self.size
+                        Keycap:
+                            text: "WASD Move"
+                            accent: P1_TEAL
+                            size_hint_x: 0.30
+                        Keycap:
+                            text: "SPACE Fire"
+                            accent: P1_TEAL
+                            size_hint_x: 0.28
+                        Keycap:
+                            text: "L-SHIFT Dash"
+                            accent: P1_TEAL
+                            size_hint_x: 0.34
 
-            NeonPanel:
+                    BoxLayout:
+                        size_hint_y: None
+                        height: "26dp"
+                        spacing: "6dp"
+                        Label:
+                            text: "P2"
+                            font_name: "ArcadeCondensed"
+                            font_size: "14sp"
+                            bold: True
+                            color: P2_ORANGE
+                            size_hint_x: 0.08
+                            halign: "left"
+                            text_size: self.size
+                        Keycap:
+                            text: "ARROWS Move"
+                            accent: P2_ORANGE
+                            size_hint_x: 0.30
+                        Keycap:
+                            text: "ENTER Fire"
+                            accent: P2_ORANGE
+                            size_hint_x: 0.28
+                        Keycap:
+                            text: "R-SHIFT Dash"
+                            accent: P2_ORANGE
+                            size_hint_x: 0.34
+
+            # ── Right Column (57%): Versus Matchup Stage ──────────────────
+            BoxLayout:
                 orientation: "vertical"
-                size_hint_x: 0.50
-                padding: "14dp"
+                size_hint_x: 0.57
                 spacing: "10dp"
-                border_color: BORDER_CONDUIT
-                bg_color: SURFACE_PANEL
 
-                Label:
-                    text: "VERSUS READINESS"
-                    font_name: "Rajdhani"
-                    color: TEXT_MUTED
-                    font_size: "13sp"
+                BoxLayout:
                     size_hint_y: None
-                    height: "16dp"
-                    halign: "center"
-                    text_size: self.size
+                    height: "20dp"
+                    Label:
+                        text: "MATCHUP"
+                        font_name: "ArcadeCondensed"
+                        font_size: "16sp"
+                        bold: True
+                        color: BONE
+                        halign: "left"
+                        valign: "middle"
+                        text_size: self.size
+                    Label:
+                        text: "FIRST TO KO"
+                        font_name: "JetBrainsMono"
+                        font_size: "10.5sp"
+                        color: STONE
+                        halign: "right"
+                        valign: "middle"
+                        text_size: self.size
 
+                # P1 Fighter Plate
                 NeonPanel:
                     orientation: "horizontal"
-                    padding: "12dp"
-                    spacing: "12dp"
-                    border_color: ACCENT_CYAN
-                    bg_color: 0.05, 0.09, 0.12, 1
-                    PixelSprite:
-                        source: asset("cyan_core_mech.png")
-                        size_hint_x: 0.38
+                    padding: ["20dp", "14dp"]
+                    spacing: "18dp"
+                    radius_dp: 2
+                    bg_color: PLATE_BG
+                    border_color: HAIRLINE
+                    accent_side: "left"
+                    accent_color: P1_TEAL
+
                     BoxLayout:
                         orientation: "vertical"
+                        size_hint_x: 0.36
+                        spacing: "4dp"
+                        PixelSprite:
+                            source: asset("cyan_core_mech.png")
                         Label:
-                            text: "SLOT 01"
+                            text: "CYAN CORE"
                             font_name: "JetBrainsMono"
-                            color: ACCENT_CYAN
-                            font_size: "11sp"
+                            font_size: "10sp"
+                            color: STONE
                             size_hint_y: None
-                            height: "16dp"
+                            height: "14dp"
+                            halign: "center"
+                            valign: "middle"
+                            text_size: self.size
+
+                    BoxLayout:
+                        orientation: "vertical"
+                        size_hint_x: 0.64
+                        spacing: "5dp"
+                        Widget:
+                            size_hint_y: 0.3
+                        Label:
+                            text: "PLAYER 1"
+                            font_name: "JetBrainsMono"
+                            font_size: "10.5sp"
+                            color: P1_TEAL
+                            size_hint_y: None
+                            height: "15dp"
+                            halign: "left"
+                            valign: "middle"
+                            text_size: self.size
                         Label:
                             text: root.slot1_name
-                            font_name: "Rajdhani"
+                            font_name: "ArcadeCondensed"
                             bold: True
-                            font_size: "22sp"
-                            color: TEXT_PRIMARY
+                            italic: True
+                            font_size: "32sp"
+                            color: BONE
+                            size_hint_y: None
+                            height: "36dp"
+                            halign: "left"
+                            valign: "middle"
+                            text_size: self.size
+                            shorten: True
+                            max_lines: 1
                         Label:
                             text: root.slot1_meta
-                            font_name: "Inter"
-                            color: TEXT_MUTED
+                            font_name: "SwissSans"
                             font_size: "13sp"
-                            size_hint_y: None
-                            height: "20dp"
-                        Label:
-                            text: "READY"
-                            font_name: "PressStart2P"
-                            font_size: "8sp"
-                            color: STATE_SUCCESS
-                            size_hint_y: None
-                            height: "20dp"
-
-                NeonPanel:
-                    orientation: "horizontal"
-                    padding: "12dp"
-                    spacing: "8dp"
-                    border_color: ACCENT_AMBER
-                    bg_color: 0.10, 0.05, 0.04, 1
-                    RadarSweep:
-                        size_hint_x: 0.28
-                        opacity: 1 if root.searching else 0.55
-                    BoxLayout:
-                        orientation: "vertical"
-                        size_hint_x: 0.42
-                        Label:
-                            text: "SLOT 02"
-                            font_name: "JetBrainsMono"
-                            color: ACCENT_AMBER
-                            font_size: "11sp"
-                            size_hint_y: None
-                            height: "16dp"
-                        Label:
-                            text: root.slot2_name
-                            font_name: "Rajdhani"
-                            bold: True
-                            font_size: "20sp"
-                            color: TEXT_PRIMARY
-                        Label:
-                            text: root.slot2_meta
-                            font_name: "Inter"
-                            color: TEXT_MUTED
-                            font_size: "12sp"
+                            color: STONE
                             size_hint_y: None
                             height: "18dp"
-                        Label:
-                            text: root.slot2_ready
-                            font_name: "PressStart2P"
-                            font_size: "8sp"
-                            color: root.slot2_color
-                            size_hint_y: None
-                            height: "18dp"
-                    BoxLayout:
-                        orientation: "vertical"
-                        size_hint_x: 0.30
-                        PixelSprite:
-                            source: asset("orange_brawler_mech.png")
-                        Label:
-                            text: "Orange\nBrawler"
-                            font_name: "Inter"
-                            font_size: "11sp"
-                            color: ACCENT_AMBER
-                            halign: "center"
-                            valign: "top"
+                            halign: "left"
+                            valign: "middle"
                             text_size: self.size
+                            shorten: True
+                            max_lines: 1
+                        Widget:
                             size_hint_y: None
-                            height: "28dp"
+                            height: "4dp"
+                        BoxLayout:
+                            size_hint_y: None
+                            height: "24dp"
+                            StatusPill:
+                                text: "READY"
+                                font_size: "13sp"
+                                color: SIGNAL_GREEN
+                                pill_color: SIGNAL_GREEN
+                                size_hint_x: None
+                                width: "74dp"
+                            Widget:
+                        Widget:
+                            size_hint_y: 0.3
 
+                # Bold Editorial VS Divider
                 BoxLayout:
                     size_hint_y: None
-                    height: "22dp"
+                    height: "26dp"
+                    spacing: "14dp"
+                    Widget:
+                        canvas:
+                            Color:
+                                rgba: HAIRLINE
+                            Rectangle:
+                                pos: self.x, self.center_y - 0.5
+                                size: self.width, 1
+                    Label:
+                        text: "VS"
+                        font_name: "ArcadeCondensed"
+                        bold: True
+                        italic: True
+                        font_size: "20sp"
+                        color: P2_ORANGE if root.searching else STONE
+                        size_hint_x: None
+                        width: "36dp"
+                        halign: "center"
+                        valign: "middle"
+                        text_size: self.size
+                    Widget:
+                        canvas:
+                            Color:
+                                rgba: HAIRLINE
+                            Rectangle:
+                                pos: self.x, self.center_y - 0.5
+                                size: self.width, 1
+
+                # P2 Rival Plate
+                NeonPanel:
+                    orientation: "horizontal"
+                    padding: ["20dp", "14dp"]
+                    spacing: "14dp"
+                    radius_dp: 2
+                    bg_color: (0.115, 0.095, 0.088, 1) if root.searching else PLATE_BG
+                    border_color: P2_ORANGE if root.searching else (SIGNAL_GREEN if root.opponent_locked else HAIRLINE)
+                    accent_side: "left"
+                    accent_color: SIGNAL_GREEN if root.opponent_locked else (P2_ORANGE if root.searching else HAIRLINE)
+
+                    RadarSweep:
+                        size_hint_x: 0.24
+                        active: root.searching
+                        accent: SIGNAL_GREEN if root.opponent_locked else P2_ORANGE
+                        opacity: 1.0 if root.searching else 0.55
+
+                    BoxLayout:
+                        orientation: "vertical"
+                        size_hint_x: 0.48
+                        spacing: "5dp"
+                        Widget:
+                            size_hint_y: 0.3
+                        Label:
+                            text: "PLAYER 2"
+                            font_name: "JetBrainsMono"
+                            font_size: "10.5sp"
+                            color: P2_ORANGE if (root.searching or root.opponent_locked) else STONE
+                            size_hint_y: None
+                            height: "15dp"
+                            halign: "left"
+                            valign: "middle"
+                            text_size: self.size
+                        Label:
+                            text: root.slot2_name
+                            font_name: "ArcadeCondensed"
+                            bold: True
+                            italic: root.searching or root.opponent_locked
+                            font_size: "28sp" if (root.searching or root.opponent_locked) else "24sp"
+                            color: BONE if (root.searching or root.opponent_locked) else STONE
+                            size_hint_y: None
+                            height: "34dp"
+                            halign: "left"
+                            valign: "middle"
+                            text_size: self.size
+                            shorten: True
+                            max_lines: 1
+                        Label:
+                            text: root.slot2_meta
+                            font_name: "SwissSans"
+                            font_size: "12.5sp"
+                            color: STONE
+                            size_hint_y: None
+                            height: "18dp"
+                            halign: "left"
+                            valign: "middle"
+                            text_size: self.size
+                            shorten: True
+                            max_lines: 1
+                        Widget:
+                            size_hint_y: None
+                            height: "4dp"
+                        BoxLayout:
+                            size_hint_y: None
+                            height: "24dp"
+                            StatusPill:
+                                text: root.slot2_ready
+                                font_size: "13sp"
+                                color: root.slot2_color
+                                pill_color: root.slot2_color
+                                size_hint_x: None
+                                width: "92dp"
+                            Widget:
+                        Widget:
+                            size_hint_y: 0.3
+
+                    BoxLayout:
+                        orientation: "vertical"
+                        size_hint_x: 0.28
+                        spacing: "4dp"
+                        PixelSprite:
+                            source: asset("orange_brawler_mech.png")
+                            opacity: 1.0 if root.opponent_locked else (0.78 if root.searching else 0.28)
+                        Label:
+                            text: "ORANGE BRAWLER"
+                            font_name: "JetBrainsMono"
+                            font_size: "9.5sp"
+                            color: P2_ORANGE if (root.searching or root.opponent_locked) else STONE
+                            size_hint_y: None
+                            height: "14dp"
+                            halign: "center"
+                            valign: "middle"
+                            text_size: self.size
+
+                # Minimal Human Footer Status Line
+                BoxLayout:
+                    size_hint_y: None
+                    height: "20dp"
                     spacing: "8dp"
+                    Widget:
+                        size_hint_x: None
+                        width: "8dp"
+                        canvas:
+                            Color:
+                                rgba: root.link_color
+                            Ellipse:
+                                pos: self.x, self.center_y - 3.5
+                                size: 7, 7
                     Label:
                         text: root.link_status
-                        font_name: "PressStart2P"
-                        font_size: "7sp"
-                        color: STATE_SUCCESS
+                        font_name: "JetBrainsMono"
+                        font_size: "10.5sp"
+                        color: STONE
                         valign: "middle"
                         halign: "left"
                         text_size: self.size
-                    Widget:
-                        size_hint_x: None
-                        width: "10dp"
-                        canvas:
-                            Color:
-                                rgba: STATE_SUCCESS
-                            Rectangle:
-                                pos: self.x, self.center_y - 6
-                                size: 8, 14
+                        shorten: True
+                        max_lines: 1

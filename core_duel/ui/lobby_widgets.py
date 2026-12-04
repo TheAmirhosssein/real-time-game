@@ -1,35 +1,49 @@
-"""Arcade-tactical lobby chrome: embers, hex portrait, radar, keycaps, LCD."""
+"""Handcrafted matte-hardware / Swiss arcade lobby widgets."""
 
 from __future__ import annotations
 
 import math
-import random
 from pathlib import Path
 
 from kivy.clock import Clock
-from kivy.graphics import Color, Ellipse, Line, PushMatrix, PopMatrix, Rectangle, Rotate, RoundedRectangle
+from kivy.graphics import (
+    Color,
+    Ellipse,
+    Line,
+    PopMatrix,
+    PushMatrix,
+    Rectangle,
+    Rotate,
+    RoundedRectangle,
+    Triangle,
+)
+from kivy.metrics import dp
 from kivy.properties import BooleanProperty, ListProperty, NumericProperty, StringProperty
 from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.image import Image
 from kivy.uix.label import Label
+from kivy.uix.spinner import Spinner, SpinnerOption
 from kivy.uix.widget import Widget
 
-from core_duel.palette import (
-    ACCENT_AMBER,
-    ACCENT_CYAN,
-    BG_VOID,
-    BORDER_CONDUIT,
-    STATE_ERROR,
-    SURFACE_ELEVATED,
-    SURFACE_PANEL,
-    TEXT_MUTED,
-    TEXT_PRIMARY,
-)
-from core_duel.ui.fonts import FONT_DISPLAY, FONT_PIXEL
+from core_duel.core.engine import obstacles_for_preset
+from core_duel.core.entities import ARENA_H, ARENA_W
+from core_duel.ui.fonts import FONT_CONDENSED, FONT_MONO, FONT_SANS
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets" / "lobby"
+
+# Handcrafted warm obsidian / matte hardware palette (RGBA 0-1)
+OBSIDIAN = (0.063, 0.067, 0.078, 1.0)      # #101114
+PLATE_BG = (0.094, 0.102, 0.122, 1.0)      # #181A1F
+PLATE_RAISED = (0.129, 0.141, 0.169, 1.0)  # #21242B
+HAIRLINE = (0.188, 0.204, 0.243, 1.0)      # #30343E
+BONE = (0.937, 0.925, 0.902, 1.0)          # #EFECE6
+STONE = (0.557, 0.553, 0.537, 1.0)         # #8E8D89
+P1_TEAL = (0.169, 0.851, 0.902, 1.0)       # #2BD9E6
+P2_ORANGE = (0.949, 0.392, 0.098, 1.0)     # #F26419
+SIGNAL_GREEN = (0.204, 0.780, 0.482, 1.0)  # #34C77B
+SIGNAL_RED = (0.851, 0.255, 0.255, 1.0)    # #D94141
 
 
 def asset(name: str) -> str:
@@ -37,71 +51,43 @@ def asset(name: str) -> str:
 
 
 class EmberBackdrop(Widget):
+    """Matte obsidian drafting surface with crisp crosshair registration ticks."""
+
+    active = BooleanProperty(False)
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        self._sparks = []
-        self._clock = None
         self.bind(pos=self._redraw, size=self._redraw)
-
-    def on_parent(self, _inst, parent):
-        if parent and self._clock is None:
-            self._clock = Clock.schedule_interval(self._tick, 1 / 30)
-        elif parent is None and self._clock is not None:
-            Clock.unschedule(self._clock)
-            self._clock = None
-
-    def _spawn(self, n=2):
-        for _ in range(n):
-            self._sparks.append(
-                {
-                    "x": random.random(),
-                    "y": -0.05 - random.random() * 0.2,
-                    "vy": 0.08 + random.random() * 0.16,
-                    "vx": (random.random() - 0.5) * 0.04,
-                    "life": 1.0 + random.random(),
-                    "r": 1.2 + random.random() * 2.4,
-                }
-            )
-
-    def _tick(self, dt):
-        if len(self._sparks) < 48:
-            self._spawn(2)
-        alive = []
-        for s in self._sparks:
-            s["y"] += s["vy"] * dt
-            s["x"] += s["vx"] * dt
-            s["life"] -= dt * 0.35
-            if s["life"] > 0 and s["y"] < 1.15:
-                alive.append(s)
-        self._sparks = alive
-        self._redraw()
 
     def _redraw(self, *_args):
         self.canvas.clear()
         with self.canvas:
-            Color(*BG_VOID)
+            Color(*OBSIDIAN)
             Rectangle(pos=self.pos, size=self.size)
-            Color(*BORDER_CONDUIT[:3], 0.18)
-            step = 48
-            x = self.x
-            while x <= self.right:
-                Line(points=[x, self.y, x, self.top], width=1)
+
+            # Subtle architectural crosshair ticks (handcrafted drafting grid)
+            Color(0.24, 0.25, 0.29, 0.35)
+            step = 56
+            tick = 3.5
+            x = self.x + step * 0.5
+            while x < self.right:
+                y = self.y + step * 0.5
+                while y < self.top:
+                    Line(points=[x - tick, y, x + tick, y], width=1.0)
+                    Line(points=[x, y - tick, x, y + tick], width=1.0)
+                    y += step
                 x += step
-            y = self.y
-            while y <= self.top:
-                Line(points=[self.x, y, self.right, y], width=1)
-                y += step
-            for s in self._sparks:
-                Color(1.0, 0.42, 0.05, max(0.0, min(0.85, s["life"])))
-                px = self.x + s["x"] * self.width
-                py = self.y + s["y"] * self.height
-                Ellipse(pos=(px, py), size=(s["r"], s["r"] * 2.4))
 
 
 class NeonPanel(BoxLayout):
-    border_color = ListProperty(list(ACCENT_CYAN))
-    bg_color = ListProperty(list(SURFACE_PANEL))
-    radius_dp = NumericProperty(12)
+    """Sharp matte hardware plate with optional solid left/top accent stripe."""
+
+    border_color = ListProperty(list(HAIRLINE))
+    bg_color = ListProperty(list(PLATE_BG))
+    accent_color = ListProperty([0, 0, 0, 0])
+    accent_side = StringProperty("none")  # "left", "top", "none"
+    radius_dp = NumericProperty(2)
+    glow_alpha = NumericProperty(0.0)
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -110,6 +96,9 @@ class NeonPanel(BoxLayout):
             size=self._redraw,
             border_color=self._redraw,
             bg_color=self._redraw,
+            accent_color=self._redraw,
+            accent_side=self._redraw,
+            radius_dp=self._redraw,
         )
         self._redraw()
 
@@ -117,19 +106,28 @@ class NeonPanel(BoxLayout):
         self.canvas.before.clear()
         r = float(self.radius_dp)
         with self.canvas.before:
-            Color(*self.border_color[:3], 0.22)
-            RoundedRectangle(
-                pos=(self.x - 2, self.y - 2),
-                size=(self.width + 4, self.height + 4),
-                radius=[r + 2],
-            )
             Color(*self.bg_color)
-            RoundedRectangle(pos=self.pos, size=self.size, radius=[r])
-            Color(*self.border_color)
-            Line(
-                rounded_rectangle=(self.x, self.y, self.width, self.height, r),
-                width=1.25,
-            )
+            if r > 0:
+                RoundedRectangle(pos=self.pos, size=self.size, radius=[r])
+            else:
+                Rectangle(pos=self.pos, size=self.size)
+
+            # Crisp 1px hairline border
+            if self.border_color and len(self.border_color) >= 4 and self.border_color[3] > 0:
+                Color(*self.border_color)
+                if r > 0:
+                    Line(rounded_rectangle=(self.x, self.y, self.width, self.height, r), width=1.0)
+                else:
+                    Line(rectangle=(self.x, self.y, self.width, self.height), width=1.0)
+
+            # Optional crisp 3px hardware accent edge
+            if self.accent_side != "none" and self.accent_color and self.accent_color[3] > 0:
+                Color(*self.accent_color)
+                bar = dp(3)
+                if self.accent_side == "left":
+                    Rectangle(pos=(self.x, self.y), size=(bar, self.height))
+                elif self.accent_side == "top":
+                    Rectangle(pos=(self.x, self.top - bar), size=(self.width, bar))
 
 
 class PixelSprite(Image):
@@ -149,12 +147,18 @@ class PixelSprite(Image):
 
 
 class HexPortrait(FloatLayout):
+    """Crisp framed pilot avatar plate with subtle left accent bar."""
+
     source = StringProperty("")
-    accent = ListProperty(list(ACCENT_CYAN))
+    accent = ListProperty(list(P1_TEAL))
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        self.sprite = PixelSprite(source=self.source, size_hint=(0.72, 0.72), pos_hint={"center_x": 0.5, "center_y": 0.5})
+        self.sprite = PixelSprite(
+            source=self.source,
+            size_hint=(0.82, 0.82),
+            pos_hint={"center_x": 0.52, "center_y": 0.5},
+        )
         self.add_widget(self.sprite)
         self.bind(pos=self._redraw, size=self._redraw, accent=self._redraw, source=self._sync)
         self._redraw()
@@ -162,180 +166,426 @@ class HexPortrait(FloatLayout):
     def _sync(self, *_args):
         self.sprite.source = self.source
 
-    def _hex(self, cx, cy, r):
-        pts = []
-        for i in range(6):
-            ang = math.radians(30 + i * 60)
-            pts.extend([cx + r * math.cos(ang), cy + r * math.sin(ang)])
-        pts.extend(pts[:2])
-        return pts
-
     def _redraw(self, *_args):
         self.canvas.before.clear()
-        cx, cy = self.center
-        r = min(self.width, self.height) * 0.48
         with self.canvas.before:
-            Color(*self.accent[:3], 0.16)
-            Line(points=self._hex(cx, cy, r), width=8, cap="none", joint="round")
-            Color(*SURFACE_PANEL)
-            Line(points=self._hex(cx, cy, r * 0.92), width=r * 0.18, cap="none", joint="round")
+            Color(*PLATE_RAISED)
+            Rectangle(pos=self.pos, size=self.size)
+            Color(*HAIRLINE)
+            Line(rectangle=(self.x, self.y, self.width, self.height), width=1.0)
             Color(*self.accent)
-            Line(points=self._hex(cx, cy, r), width=1.6, cap="none", joint="round")
+            Rectangle(pos=self.pos, size=(dp(2.5), self.height))
 
 
 class RadarSweep(Widget):
-    accent = ListProperty(list(ACCENT_AMBER))
+    """Minimalist matte oscilloscope crosshair scanner."""
+
+    accent = ListProperty(list(P2_ORANGE))
     angle = NumericProperty(0)
+    active = BooleanProperty(False)
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self._clock = None
-        self.bind(pos=self._redraw, size=self._redraw, angle=self._redraw, accent=self._redraw)
+        self.bind(
+            pos=self._redraw,
+            size=self._redraw,
+            angle=self._redraw,
+            accent=self._redraw,
+            active=self._sync_clock,
+        )
 
     def on_parent(self, _inst, parent):
-        if parent and self._clock is None:
+        self._sync_clock()
+
+    def _sync_clock(self, *_args):
+        should_run = self.parent is not None and self.active
+        if should_run and self._clock is None:
             self._clock = Clock.schedule_interval(self._spin, 1 / 40)
-        elif parent is None and self._clock is not None:
+        elif not should_run and self._clock is not None:
             Clock.unschedule(self._clock)
             self._clock = None
+        self._redraw()
 
     def _spin(self, dt):
-        self.angle = (self.angle + 90 * dt) % 360
+        self.angle = (self.angle - 110 * dt) % 360
 
     def _redraw(self, *_args):
         self.canvas.clear()
         cx, cy = self.center
-        r = min(self.width, self.height) * 0.42
+        r = min(self.width, self.height) * 0.40
+        if r <= 4:
+            return
+        col = self.accent if self.active else STONE
+        ring_a = 0.55 if self.active else 0.25
         with self.canvas:
-            Color(*self.accent[:3], 0.85)
-            for k in (0.33, 0.66, 1.0):
-                Line(circle=(cx, cy, r * k), width=1.1)
-            Line(points=[cx - r, cy, cx + r, cy], width=1)
-            Line(points=[cx, cy - r, cx, cy + r], width=1)
-            Color(*self.accent[:3], 0.22)
-            PushMatrix()
-            Rotate(origin=(cx, cy), angle=self.angle)
-            Ellipse(pos=(cx - r, cy - r), size=(r * 2, r * 2), angle_start=0, angle_end=55)
-            PopMatrix()
-            Color(*self.accent)
-            PushMatrix()
-            Rotate(origin=(cx, cy), angle=self.angle)
-            Line(points=[cx, cy, cx + r, cy], width=1.4)
-            PopMatrix()
+            Color(*OBSIDIAN[:3], 0.7)
+            Ellipse(pos=(cx - r, cy - r), size=(r * 2, r * 2))
+
+            Color(*col[:3], ring_a)
+            Line(circle=(cx, cy, r), width=1.0)
+            Color(*col[:3], ring_a * 0.6)
+            Line(circle=(cx, cy, r * 0.55), width=1.0)
+            Line(points=[cx - r, cy, cx + r, cy], width=1.0)
+            Line(points=[cx, cy - r, cx, cy + r], width=1.0)
+
+            if self.active:
+                Color(*self.accent[:3], 0.16)
+                PushMatrix()
+                Rotate(origin=(cx, cy), angle=self.angle)
+                Ellipse(pos=(cx - r, cy - r), size=(r * 2, r * 2), angle_start=0, angle_end=48)
+                PopMatrix()
+
+                Color(*self.accent)
+                PushMatrix()
+                Rotate(origin=(cx, cy), angle=self.angle)
+                Line(points=[cx, cy, cx, cy + r], width=1.4)
+                PopMatrix()
+
+                pulse = 0.35 + 0.65 * abs(math.sin(math.radians(self.angle * 2)))
+                Color(*self.accent[:3], pulse)
+                bx, by = cx + r * 0.42, cy + r * 0.28
+                Ellipse(pos=(bx - 3, by - 3), size=(6, 6))
+            else:
+                Color(*STONE[:3], 0.45)
+                Ellipse(pos=(cx - 2.5, cy - 2.5), size=(5, 5))
 
 
-class LcdReadout(Label):
+class ArenaMapPreview(Widget):
+    """Architectural blueprint floor plan matching the selected arena preset."""
+
+    preset = StringProperty("Standard Containment")
+
     def __init__(self, **kwargs):
-        kwargs.setdefault("font_name", FONT_PIXEL)
-        kwargs.setdefault("font_size", "14sp")
-        kwargs.setdefault("halign", "center")
-        kwargs.setdefault("valign", "middle")
-        kwargs.setdefault("color", (1.0, 0.78, 0.18, 1))
         super().__init__(**kwargs)
-        self.bind(pos=self._redraw, size=self._redraw, texture_size=self._fit)
+        self.bind(pos=self._redraw, size=self._redraw, preset=self._redraw)
         self._redraw()
-
-    def _fit(self, *_args):
-        self.text_size = self.size
 
     def _redraw(self, *_args):
-        self.canvas.before.clear()
-        with self.canvas.before:
-            Color(0.03, 0.04, 0.06, 1)
-            RoundedRectangle(pos=self.pos, size=self.size, radius=[6])
-            Color(0.16, 0.18, 0.12, 1)
-            Line(rounded_rectangle=(self.x, self.y, self.width, self.height, 6), width=1.2)
+        self.canvas.clear()
+        if self.width <= 8 or self.height <= 8:
+            return
+
+        pad = dp(10)
+        avail_w = max(10.0, self.width - pad * 2)
+        avail_h = max(10.0, self.height - pad * 2)
+        aspect = ARENA_W / ARENA_H
+        if avail_w / avail_h > aspect:
+            mw = avail_h * aspect
+            mh = avail_h
+        else:
+            mw = avail_w
+            mh = avail_w / aspect
+        mx = self.x + (self.width - mw) * 0.5
+        my = self.y + (self.height - mh) * 0.5
+        sx = mw / ARENA_W
+        sy = mh / ARENA_H
+
+        is_overclock = self.preset == "Overclocked"
+        wall_col = P2_ORANGE if is_overclock else BONE
+
+        with self.canvas:
+            # Matte blueprint backing
+            Color(0.071, 0.076, 0.090, 1.0)
+            Rectangle(pos=self.pos, size=self.size)
+            Color(*HAIRLINE)
+            Line(rectangle=(self.x, self.y, self.width, self.height), width=1.0)
+
+            # Arena floor
+            Color(0.094, 0.102, 0.122, 1.0)
+            Rectangle(pos=(mx, my), size=(mw, mh))
+
+            # Clean drafting grid
+            Color(0.22, 0.24, 0.28, 0.45)
+            for i in range(1, 8):
+                gx = mx + mw * (i / 8.0)
+                Line(points=[gx, my, gx, my + mh], width=1.0)
+            for j in range(1, 5):
+                gy = my + mh * (j / 5.0)
+                Line(points=[mx, gy, mx + mw, gy], width=1.0)
+
+            # Center line & energy ring
+            cx = mx + mw * 0.5
+            cy = my + mh * 0.5
+            nr = min(mw, mh) * 0.135
+            Color(*wall_col[:3], 0.10)
+            Ellipse(pos=(cx - nr, cy - nr), size=(nr * 2, nr * 2))
+            Color(*wall_col[:3], 0.55)
+            Line(circle=(cx, cy, nr), width=1.1)
+            Color(*wall_col[:3], 0.85)
+            Ellipse(pos=(cx - 2.5, cy - 2.5), size=(5, 5))
+
+            # Obstacles from engine.obstacles_for_preset
+            for obs in obstacles_for_preset(self.preset):
+                ox = mx + obs.x * sx
+                oy = my + obs.y * sy
+                orad = max(4.0, obs.radius * min(sx, sy))
+                Color(0.18, 0.20, 0.24, 1.0)
+                Ellipse(pos=(ox - orad, oy - orad), size=(orad * 2, orad * 2))
+                Color(*wall_col[:3], 0.85)
+                Line(circle=(ox, oy, orad), width=1.25)
+
+            # P1 spawn (left, teal) & P2 spawn (right, tangerine)
+            p1x, p1y = mx + 220.0 * sx, cy
+            p2x, p2y = mx + (ARENA_W - 220.0) * sx, cy
+            pr = max(4.5, min(mw, mh) * 0.062)
+
+            Color(*P1_TEAL)
+            Ellipse(pos=(p1x - pr, p1y - pr), size=(pr * 2, pr * 2))
+            Color(*P2_ORANGE)
+            Ellipse(pos=(p2x - pr, p2y - pr), size=(pr * 2, pr * 2))
+
+            # Crisp outer containment wall
+            Color(*wall_col[:3], 0.78)
+            Line(rectangle=(mx, my, mw, mh), width=1.25)
 
 
-class LogoutArcade(ButtonBehavior, Label):
+class ArenaTab(ButtonBehavior, Label):
+    """Segmented horizontal tab for selecting an arena preset."""
+
+    selected = BooleanProperty(False)
+    accent = ListProperty(list(P1_TEAL))
+
     def __init__(self, **kwargs):
-        kwargs.setdefault("text", "LOG OUT  →")
-        kwargs.setdefault("font_name", FONT_DISPLAY)
-        kwargs.setdefault("font_size", "14sp")
+        kwargs.setdefault("font_name", FONT_CONDENSED)
+        kwargs.setdefault("font_size", "15sp")
         kwargs.setdefault("bold", True)
-        kwargs.setdefault("color", TEXT_PRIMARY)
         kwargs.setdefault("halign", "center")
         kwargs.setdefault("valign", "middle")
+        kwargs.setdefault("shorten", True)
+        kwargs.setdefault("max_lines", 1)
         super().__init__(**kwargs)
-        self.bind(pos=self._redraw, size=self._redraw)
-        self._redraw()
+        self.bind(
+            pos=self._redraw,
+            size=self._on_resize,
+            selected=self._redraw,
+            state=self._redraw,
+            accent=self._redraw,
+        )
+        self._on_resize()
 
-    def on_size(self, *_args):
-        self.text_size = self.size
+    def _on_resize(self, *_args):
+        self.text_size = (max(0.0, self.width - dp(8)), self.height)
+        self._redraw()
 
     def _redraw(self, *_args):
         self.canvas.before.clear()
         down = self.state == "down"
-        y = self.y - 2 if down else self.y
+        if self.selected:
+            bg = PLATE_RAISED
+            self.color = BONE
+        elif down:
+            bg = (0.11, 0.12, 0.145, 1.0)
+            self.color = BONE
+        else:
+            bg = (0.075, 0.080, 0.095, 1.0)
+            self.color = STONE
         with self.canvas.before:
-            Color(0.35, 0.05, 0.08, 1)
-            RoundedRectangle(pos=(self.x, y - 4), size=self.size, radius=[10])
-            Color(0.85 if not down else 0.65, 0.12, 0.16, 1)
-            RoundedRectangle(pos=(self.x, y), size=self.size, radius=[10])
-            Color(1.0, 0.28, 0.32, 1)
-            RoundedRectangle(
-                pos=(self.x + 3, y + self.height * 0.45),
-                size=(self.width - 6, self.height * 0.42),
-                radius=[8],
-            )
+            Color(*bg)
+            Rectangle(pos=self.pos, size=self.size)
+            Color(*HAIRLINE)
+            Line(rectangle=(self.x, self.y, self.width, self.height), width=1.0)
+            if self.selected:
+                Color(*self.accent)
+                Rectangle(pos=(self.x, self.y), size=(self.width, dp(2.5)))
 
 
-class Keycap(Label):
-    accent = ListProperty(list(ACCENT_CYAN))
-    caption = StringProperty("")
+class LcdReadout(Label):
+    """Clean tabular stat readout (kept for compatibility)."""
+
+    accent = ListProperty(list(HAIRLINE))
 
     def __init__(self, **kwargs):
-        kwargs.setdefault("font_name", FONT_PIXEL)
-        kwargs.setdefault("font_size", "8sp")
+        kwargs.setdefault("font_name", FONT_MONO)
+        kwargs.setdefault("font_size", "14sp")
         kwargs.setdefault("halign", "center")
         kwargs.setdefault("valign", "middle")
-        kwargs.setdefault("color", TEXT_PRIMARY)
+        kwargs.setdefault("color", BONE)
+        kwargs.setdefault("shorten", True)
+        kwargs.setdefault("max_lines", 1)
         super().__init__(**kwargs)
-        self.bind(pos=self._redraw, size=self._redraw, accent=self._redraw)
-        self._redraw()
+        self.bind(pos=self._redraw, size=self._on_resize, accent=self._redraw)
+        self._on_resize()
 
-    def on_size(self, *_args):
-        self.text_size = self.size
+    def _on_resize(self, *_args):
+        self.text_size = (max(0.0, self.width - dp(10)), self.height)
+        self._redraw()
 
     def _redraw(self, *_args):
         self.canvas.before.clear()
         with self.canvas.before:
-            Color(*self.accent[:3], 0.18)
-            RoundedRectangle(pos=self.pos, size=self.size, radius=[7])
-            Color(*SURFACE_ELEVATED)
-            RoundedRectangle(pos=self.pos, size=self.size, radius=[7])
-            Color(*self.accent)
-            Line(rounded_rectangle=(self.x, self.y, self.width, self.height, 7), width=1.15)
+            Color(*PLATE_RAISED)
+            Rectangle(pos=self.pos, size=self.size)
+            Color(*HAIRLINE)
+            Line(rectangle=(self.x, self.y, self.width, self.height), width=1.0)
 
 
-class TacticalButton(ButtonBehavior, Label):
-    bg_color = ListProperty(list(ACCENT_CYAN))
-    border_color = ListProperty(list(ACCENT_CYAN))
-    radius_dp = NumericProperty(10)
+class LogoutArcade(ButtonBehavior, Label):
+    """Understated matte hardware sign-out button."""
 
     def __init__(self, **kwargs):
-        kwargs.setdefault("font_name", FONT_DISPLAY)
-        kwargs.setdefault("font_size", "16sp")
+        kwargs.setdefault("text", "SIGN OUT")
+        kwargs.setdefault("font_name", FONT_CONDENSED)
+        kwargs.setdefault("font_size", "14sp")
         kwargs.setdefault("bold", True)
+        kwargs.setdefault("color", STONE)
         kwargs.setdefault("halign", "center")
         kwargs.setdefault("valign", "middle")
         super().__init__(**kwargs)
-        self.bind(pos=self._redraw, size=self._redraw, state=self._redraw, bg_color=self._redraw)
+        self.bind(pos=self._redraw, size=self._on_resize, state=self._redraw)
+        self._on_resize()
+
+    def _on_resize(self, *_args):
+        self.text_size = (max(0.0, self.width - dp(12)), self.height)
         self._redraw()
 
-    def on_size(self, *_args):
-        self.text_size = self.size
+    def _redraw(self, *_args):
+        self.canvas.before.clear()
+        down = self.state == "down"
+        self.color = BONE if down else STONE
+        with self.canvas.before:
+            Color(*(SIGNAL_RED if down else (0.11, 0.12, 0.145, 1.0)))
+            Rectangle(pos=self.pos, size=self.size)
+            Color(*(SIGNAL_RED if down else HAIRLINE))
+            Line(rectangle=(self.x, self.y, self.width, self.height), width=1.0)
+
+
+class Keycap(Label):
+    """Minimal tactile keycap badge."""
+
+    accent = ListProperty(list(STONE))
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault("font_name", FONT_MONO)
+        kwargs.setdefault("font_size", "10.5sp")
+        kwargs.setdefault("bold", True)
+        kwargs.setdefault("halign", "center")
+        kwargs.setdefault("valign", "middle")
+        kwargs.setdefault("color", BONE)
+        kwargs.setdefault("shorten", True)
+        kwargs.setdefault("max_lines", 1)
+        super().__init__(**kwargs)
+        self.bind(pos=self._redraw, size=self._on_resize, accent=self._redraw)
+        self._on_resize()
+
+    def _on_resize(self, *_args):
+        self.text_size = (max(0.0, self.width - dp(6)), self.height)
+        self._redraw()
+
+    def _redraw(self, *_args):
+        self.canvas.before.clear()
+        with self.canvas.before:
+            # Subtle 2px physical keycap lip
+            Color(0.04, 0.045, 0.055, 1.0)
+            RoundedRectangle(pos=(self.x, self.y - 2), size=self.size, radius=[2])
+            Color(*PLATE_RAISED)
+            RoundedRectangle(pos=self.pos, size=self.size, radius=[2])
+            Color(*self.accent[:3], 0.45)
+            Line(rounded_rectangle=(self.x, self.y, self.width, self.height, 2), width=1.0)
+
+
+class TacticalButton(ButtonBehavior, Label):
+    """Flat, sharp-edged tactile arcade switch button."""
+
+    bg_color = ListProperty(list(BONE))
+    border_color = ListProperty(list(BONE))
+    radius_dp = NumericProperty(2)
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault("font_name", FONT_CONDENSED)
+        kwargs.setdefault("font_size", "18sp")
+        kwargs.setdefault("bold", True)
+        kwargs.setdefault("halign", "center")
+        kwargs.setdefault("valign", "middle")
+        kwargs.setdefault("shorten", True)
+        kwargs.setdefault("max_lines", 1)
+        super().__init__(**kwargs)
+        self.bind(
+            pos=self._redraw,
+            size=self._on_resize,
+            state=self._redraw,
+            bg_color=self._redraw,
+            border_color=self._redraw,
+            disabled=self._redraw,
+            radius_dp=self._redraw,
+        )
+        self._on_resize()
+
+    def _on_resize(self, *_args):
+        self.text_size = (max(0.0, self.width - dp(16)), self.height)
+        self._redraw()
 
     def _redraw(self, *_args):
         self.canvas.before.clear()
         r = float(self.radius_dp)
         bg = list(self.bg_color)
-        if self.state == "down":
-            bg = [c * 0.78 for c in bg[:3]] + [bg[3] if len(bg) > 3 else 1]
+        border = list(self.border_color)
+        down = self.state == "down" and not self.disabled
+        y_off = -2 if down else 0
+        if self.disabled:
+            bg = [0.11, 0.12, 0.145, 0.85]
+            border = [0.18, 0.19, 0.22, 0.7]
+        elif down:
+            bg = [c * 0.82 for c in bg[:3]] + [bg[3] if len(bg) > 3 else 1.0]
+
         with self.canvas.before:
-            Color(*self.border_color[:3], 0.35)
-            RoundedRectangle(pos=(self.x - 1, self.y - 1), size=(self.width + 2, self.height + 2), radius=[r + 1])
+            # Crisp 3px mechanical shadow lip when raised
+            if not self.disabled and not down:
+                Color(bg[0] * 0.42, bg[1] * 0.42, bg[2] * 0.42, 1.0)
+                RoundedRectangle(pos=(self.x, self.y - 3), size=self.size, radius=[r])
             Color(*bg)
-            RoundedRectangle(pos=self.pos, size=self.size, radius=[r])
-            Color(*self.border_color)
-            Line(rounded_rectangle=(self.x, self.y, self.width, self.height, r), width=1.2)
+            RoundedRectangle(pos=(self.x, self.y + y_off), size=self.size, radius=[r])
+            Color(*border)
+            Line(rounded_rectangle=(self.x, self.y + y_off, self.width, self.height, r), width=1.0)
+
+
+class StatusPill(Label):
+    """Sharp flat arcade status stamp."""
+
+    pill_color = ListProperty(list(SIGNAL_GREEN))
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault("font_name", FONT_CONDENSED)
+        kwargs.setdefault("font_size", "13sp")
+        kwargs.setdefault("bold", True)
+        kwargs.setdefault("halign", "center")
+        kwargs.setdefault("valign", "middle")
+        kwargs.setdefault("max_lines", 1)
+        super().__init__(**kwargs)
+        self.bind(pos=self._redraw, size=self._on_resize, pill_color=self._redraw)
+        self._on_resize()
+
+    def _on_resize(self, *_args):
+        self.text_size = self.size
+        self._redraw()
+
+    def _redraw(self, *_args):
+        self.canvas.before.clear()
+        with self.canvas.before:
+            Color(*self.pill_color[:3], 0.12)
+            Rectangle(pos=self.pos, size=self.size)
+            Color(*self.pill_color[:3], 0.75)
+            Line(rectangle=(self.x, self.y, self.width, self.height), width=1.0)
+
+
+class TacticalSpinnerOption(SpinnerOption):
+    """Kept for backwards compatibility if referenced."""
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault("font_name", FONT_SANS)
+        kwargs.setdefault("font_size", "14sp")
+        kwargs.setdefault("color", BONE)
+        kwargs.setdefault("background_normal", "")
+        kwargs.setdefault("background_down", "")
+        kwargs.setdefault("background_color", (0, 0, 0, 0))
+        super().__init__(**kwargs)
+
+
+class TacticalSpinner(Spinner):
+    """Kept for backwards compatibility if referenced."""
+
+    border_color = ListProperty(list(HAIRLINE))
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault("option_cls", TacticalSpinnerOption)
+        super().__init__(**kwargs)
